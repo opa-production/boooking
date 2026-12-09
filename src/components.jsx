@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store.jsx';
 import { useTheme, toggleTheme } from './theme.js';
 import { formatKES } from './data.js';
@@ -36,6 +36,7 @@ import {
   XIcon,
   SteeringIcon,
   UsersIcon,
+  ClockIcon,
 } from './icons.jsx';
 
 /** Floating back arrow, far left — shown on pages that have a page to go back to. */
@@ -224,8 +225,16 @@ export function CarCard({ car }) {
         </div>
         {(delivery || car.payOnPickupAvailable) && (
           <div className="car-perks">
-            {delivery && <span>{delivery}</span>}
-            {car.payOnPickupAvailable && <span>Pay on pickup</span>}
+            {delivery && (
+              <span>
+                <CarIcon size={13} /> {delivery}
+              </span>
+            )}
+            {car.payOnPickupAvailable && (
+              <span>
+                <ClockIcon size={13} /> Pay on pickup
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -279,7 +288,7 @@ function AccountMenu() {
     <div className="account-wrap" ref={ref}>
       <button className="account-btn" onClick={() => setOpen((v) => !v)}>
         <Avatar user={user} />
-        {user.firstName}
+        <span className="account-name">{user.firstName}</span>
         <ChevronDownIcon size={15} style={{ color: 'var(--hint)' }} />
       </button>
       {open && (
@@ -403,6 +412,29 @@ export function AppBanner() {
   );
 }
 
+/** Cars / Chauffeurs switch, shown in the header on phones only. */
+function ModeSwitch() {
+  const { pathname } = useLocation();
+  const chauffeurs = pathname.startsWith('/chauffeurs') || pathname.startsWith('/driver-hires');
+  // Only where it's a real choice: browsing cars or browsing drivers.
+  if (pathname !== '/' && !chauffeurs) return null;
+  return (
+    <div className="mode-switch" role="tablist" aria-label="Browse">
+      <Link to="/" role="tab" aria-selected={!chauffeurs} className={chauffeurs ? '' : 'active'}>
+        <CarIcon size={15} /> Cars
+      </Link>
+      <Link
+        to="/chauffeurs"
+        role="tab"
+        aria-selected={chauffeurs}
+        className={chauffeurs ? 'active' : ''}
+      >
+        <UsersIcon size={15} /> Chauffeurs
+      </Link>
+    </div>
+  );
+}
+
 export function Header() {
   // Flat at the top of the page; the shadow only appears once you scroll.
   const [scrolled, setScrolled] = useState(false);
@@ -420,6 +452,8 @@ export function Header() {
         <Link to="/" className="logo" aria-label="Ardena">
           <img src={logomarkUrl} alt="Ardena" className="logo-mark-img" />
         </Link>
+        {/* Phones hide the nav links, so cars and chauffeurs get a switch up top. */}
+        <ModeSwitch />
         <nav className="header-nav">
           <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
             Browse cars

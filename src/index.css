@@ -5952,16 +5952,26 @@ a.trip-card:hover {
 .car-perks {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 4px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--success);
+  gap: 6px;
+  margin-top: 8px;
 }
 
-.car-perks span + span::before {
-  content: '·';
-  margin: 0 6px;
-  color: var(--hint);
+/* Quiet dark chips with an icon: informative, not a green shout. */
+.car-perks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: var(--chip-tint);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.car-perks svg {
+  flex-shrink: 0;
+  color: var(--text-soft);
 }
 
 /* inline badges on the car page */
@@ -7315,4 +7325,95 @@ a.trip-card:hover {
   font-size: var(--fs-xs);
   font-weight: 800;
   color: var(--success);
+}
+
+/* Cars / Chauffeurs switch: phones only, where the header nav links are hidden. */
+.mode-switch {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .mode-switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: var(--well-tint);
+    box-shadow: var(--inset-ring);
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .mode-switch a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--r-pill);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .mode-switch a.active {
+    background: var(--ink-inv);
+    color: var(--on-ink);
+  }
+}
+
+@media (max-width: 600px) {
+  .header-inner {
+    padding: 0 16px;
+    gap: 10px;
+    height: 64px;
+  }
+
+  .header-nav {
+    gap: 6px;
+  }
+
+  /* the avatar is enough on a phone; the name made the header overflow */
+  .account-btn .account-name {
+    display: none;
+  }
+
+  .account-btn {
+    gap: 4px;
+    padding: 4px 8px 4px 4px;
+  }
+}
+
+@media (max-width: 400px) {
+  .mode-switch a {
+    padding: 7px 10px;
+    font-size: var(--fs-xs);
+  }
+
+  .mode-switch a svg {
+    display: none;
+  }
+}
+
+/* Phones: one big photo with "View all photos" on it, instead of five
+   stacked tiles that pushed the car's name a full screen down. */
+@media (max-width: 600px) {
+  .gallery5 {
+    display: block;
+    height: auto;
+  }
+
+  .gallery5 .g-cell:not(.g-main) {
+    display: none;
+  }
+
+  .gallery5 .g-main {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .gallery-all {
+    right: 12px;
+    bottom: 12px;
+  }
 }

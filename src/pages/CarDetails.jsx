@@ -719,7 +719,7 @@ export default function CarDetails() {
                       <span>
                         <CarIcon size={17} /> {d.city}
                       </span>
-                      <b style={d.free ? { color: 'var(--success)' } : undefined}>
+                      <b>
                         {deliveryFeeLabel(d)}
                       </b>
                     </div>
