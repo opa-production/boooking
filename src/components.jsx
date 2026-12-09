@@ -459,7 +459,7 @@ export function Header() {
 // leave it out so nothing stacks at the bottom.
 const TABBAR_ROUTES = [/^\/$/, /^\/chauffeurs$/, /^\/wishlist$/, /^\/trips$/, /^\/profile$/, /^\/notifications$/, /^\/payments$/];
 
-/** Floating glass tab bar (phones and tablets), the same tabs as the app. */
+/** Floating dark glass pill of icons (phones and tablets), the same tabs as the app. */
 export function TabBar() {
   const { user } = useApp();
   const { pathname } = useLocation();
@@ -479,9 +479,15 @@ export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
       {tabs.map(({ to, label, Icon, active }) => (
-        <Link key={to} to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+        <Link
+          key={to}
+          to={to}
+          className={`tab${active ? ' active' : ''}`}
+          aria-current={active ? 'page' : undefined}
+          aria-label={label}
+          title={label}
+        >
           <Icon size={21} />
-          <span>{label}</span>
         </Link>
       ))}
     </nav>
