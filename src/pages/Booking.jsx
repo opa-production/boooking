@@ -69,17 +69,17 @@ export default function Booking() {
               {Array.from({ length: 4 }, (_, i) => (
                 <div className="field" key={i}>
                   <div className="skel-line" style={{ width: '32%', height: 12, marginTop: 0 }} />
-                  <div className="skel-line" style={{ width: '100%', height: 46, borderRadius: 0 }} />
+                  <div className="skel-line" style={{ width: '100%', height: 46 }} />
                 </div>
               ))}
             </div>
             <aside className="side-sticky">
               <div className="form-card">
                 <div className="skel-line" style={{ width: '55%', height: 20, marginTop: 0 }} />
-                <div className="skel-line" style={{ width: '100%', height: 130, borderRadius: 0 }} />
+                <div className="skel-line" style={{ width: '100%', height: 130 }} />
                 <div
                   className="skel-line"
-                  style={{ width: '100%', height: 46, borderRadius: 0, marginTop: 20 }}
+                  style={{ width: '100%', height: 46, marginTop: 20 }}
                 />
               </div>
             </aside>

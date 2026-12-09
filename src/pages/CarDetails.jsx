@@ -397,13 +397,13 @@ export default function CarDetails() {
                   <div
                     key={i}
                     className="skel-line"
-                    style={{ height: 66, marginTop: 0, borderRadius: 0 }}
+                    style={{ height: 66, marginTop: 0 }}
                   />
                 ))}
               </div>
             </div>
             <aside>
-              <div className="skel-line" style={{ height: 240, marginTop: 0, borderRadius: 0 }} />
+              <div className="skel-line" style={{ height: 240, marginTop: 0 }} />
             </aside>
           </div>
         </div>

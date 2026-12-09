@@ -871,7 +871,7 @@ export default function TripDetails() {
                   <div className="skel-line" style={{ width: '30%', height: 18, marginTop: 0 }} />
                   <div
                     className="skel-line"
-                    style={{ width: '100%', height: 120, borderRadius: 0, marginTop: 14 }}
+                    style={{ width: '100%', height: 120, marginTop: 14 }}
                   />
                 </div>
               ))}
@@ -879,7 +879,7 @@ export default function TripDetails() {
             <aside>
               <div
                 className="skel-line"
-                style={{ width: '100%', height: 260, borderRadius: 0, marginTop: 0 }}
+                style={{ width: '100%', height: 260, marginTop: 0 }}
               />
             </aside>
           </div>

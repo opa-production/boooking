@@ -100,10 +100,10 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* sharp corners for cards/containers/inputs; pills stay round */
-  --r-sm: 0;
-  --r-md: 0;
-  --r-lg: 0;
+  /* soft rounded corners: inputs/rows (sm, md), cards and panels (lg) */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
   --r-pill: 999px;
 
   --maxw: 1180px;
@@ -1797,7 +1797,7 @@ textarea {
   position: sticky;
   top: 100px;
   padding: 26px;
-  border-radius: 0;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--elevated);
 }
@@ -2932,7 +2932,7 @@ textarea {
 /* white, sharp-edged, landscape card */
 .debit-card {
   aspect-ratio: 1.9;
-  border-radius: 0;
+  border-radius: var(--r-lg);
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -3062,7 +3062,7 @@ textarea {
 /* brand info panel: an accent fill in light, a plain card in dark */
 .pm-info {
   background: var(--brand-panel);
-  border-radius: 0;
+  border-radius: var(--r-lg);
   padding: 26px 26px 24px;
   color: var(--brand-panel-text);
   box-shadow: var(--brand-panel-ring);
@@ -3406,7 +3406,7 @@ a.trip-card:hover {
   margin-top: 14px;
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 0;
+  border-radius: var(--r-lg);
   padding: 8px 26px;
 }
 
@@ -3598,7 +3598,7 @@ a.trip-card:hover {
   margin-top: 14px;
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 0;
+  border-radius: var(--r-lg);
   padding: 10px 20px;
 }
 
@@ -3772,7 +3772,7 @@ a.trip-card:hover {
 .trip-detail .book-widget {
   background: var(--surface);
   border: 1px solid var(--card-border);
-  border-radius: 0;
+  border-radius: var(--r-lg);
   box-shadow: none;
 }
 
@@ -3819,7 +3819,7 @@ a.trip-card:hover {
   align-items: center;
   gap: 20px;
   padding: 20px 24px;
-  border-radius: 0;
+  border-radius: var(--r-lg);
   background: var(--surface);
 }
 
@@ -4003,7 +4003,7 @@ a.trip-card:hover {
 }
 
 .trip-detail .ext-pay-btn {
-  border-radius: 0;
+  border-radius: var(--r-pill);
 }
 
 /* inline single-month calendar for the extension date */
@@ -4462,7 +4462,7 @@ a.trip-card:hover {
   position: sticky;
   top: 100px;
   padding: 24px 22px;
-  border-radius: 0;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--card-ring);
   display: flex;
@@ -4479,13 +4479,13 @@ a.trip-card:hover {
 .support-avatar img {
   width: 52%;
   height: auto;
-  border-radius: 0;
+  border-radius: 50%;
   object-fit: contain;
 }
 
 .msg-item.support {
   border-bottom: 1px solid var(--divider);
-  border-radius: 0;
+  border-radius: var(--r-lg);
   padding-bottom: 14px;
   margin-bottom: var(--sp-2);
 }
@@ -4550,7 +4550,7 @@ a.trip-card:hover {
 
 .msg-list {
   padding: 14px;
-  border-radius: 0;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--card-ring);
 }
@@ -4594,7 +4594,7 @@ a.trip-card:hover {
 }
 
 .msg-thread {
-  border-radius: 0;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--card-ring);
   display: flex;
@@ -5215,7 +5215,7 @@ a.trip-card:hover {
 /* sharp-edged panels on this page */
 .nots-card,
 .nots-settings {
-  border-radius: 0;
+  border-radius: var(--r-lg);
 }
 
 .nots-card {
@@ -7520,5 +7520,155 @@ a.trip-card:hover {
   .kyc-fallback {
     align-items: center;
     text-align: center;
+  }
+}
+
+/* ============================================================
+   Clean inputs: no blue square ring when a field is tapped.
+   ============================================================ */
+
+/* The keyboard focus ring stays for buttons and links; text fields show their
+   own soft focus state instead of a sharp blue outline around them. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+.field .control {
+  border-width: 1px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field .control:hover:not(.readonly) {
+  border-color: rgba(22, 24, 29, 0.28);
+}
+
+.field .control:focus-within,
+.field .control:focus-within:hover {
+  border: 1px solid rgba(22, 24, 29, 0.42);
+  box-shadow: 0 0 0 4px rgba(22, 24, 29, 0.05);
+}
+
+.field .control.err,
+.field .control.err:focus-within {
+  border: 1px solid var(--error);
+  box-shadow: none;
+}
+
+/* "Still needed" fields: a quiet dashed hint, not a blue box. */
+.field .control.needed {
+  border: 1px dashed rgba(22, 24, 29, 0.38);
+}
+
+/* ============================================================
+   Floating glass tab bar (phones and tablets)
+   ============================================================ */
+
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .tabbar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 80;
+    width: min(calc(100% - 24px), 460px);
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.68);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+      0 12px 32px rgba(16, 24, 40, 0.16),
+      0 2px 6px rgba(16, 24, 40, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    animation: tabbar-in 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 2px 7px;
+    border-radius: 22px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    color: #5d6470;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .tab span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .tab:active {
+    background: rgba(22, 24, 29, 0.06);
+  }
+
+  .tab.active {
+    color: var(--primary);
+    background: rgba(0, 127, 250, 0.1);
+  }
+
+  /* room under the content so the last card isn't hidden behind the bar */
+  body:has(.tabbar) .page {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.tabbar) .toast-stack {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes tabbar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Checkout bottom bar: the same floating glass, so the two bars feel related. */
+@media (max-width: 760px) {
+  .sticky-action-bar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 10px 10px 10px 18px;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    box-shadow:
+      0 12px 32px rgba(16, 24, 40, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  body:has(.sticky-action-bar) .page {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  body:has(.sticky-action-bar) .toast-stack {
+    bottom: calc(96px + env(safe-area-inset-bottom));
   }
 }

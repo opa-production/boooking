@@ -3,7 +3,7 @@ import { HashRouter, Routes, Route, Navigate, useLocation, Link } from 'react-ro
 import { useEffect } from 'react';
 import { AppProvider, useApp } from './store.jsx';
 import { ToastProvider } from './toast.jsx';
-import { Header, Footer, AppBanner } from './components.jsx';
+import { Header, AppBanner, TabBar } from './components.jsx';
 import Home from './pages/Home.jsx';
 import CarDetails from './pages/CarDetails.jsx';
 import Booking from './pages/Booking.jsx';
@@ -38,31 +38,6 @@ function RequireAuth({ children }) {
     return <Navigate to="/login" state={{ next: location.pathname + location.search }} replace />;
   }
   return children;
-}
-
-// Focused pages (auth, account, checkout) skip the footer so nothing
-// competes with the task at hand.
-const HIDE_FOOTER = [
-  /^\/login$/,
-  /^\/signup$/,
-  /^\/forgot$/,
-  /^\/profile$/,
-  /^\/pay$/,
-  /^\/book\//,
-  /^\/confirmed\//,
-  /^\/wishlist$/,
-  /^\/payments$/,
-  /^\/notifications$/,
-  /^\/messages$/,
-  /^\/payment\/result$/,
-  /^\/drive$/,
-  /^\/chauffeurs\/[^/]+\/hire$/,
-];
-
-function FooterGate() {
-  const { pathname } = useLocation();
-  if (HIDE_FOOTER.some((re) => re.test(pathname))) return null;
-  return <Footer />;
 }
 
 function NotFound() {
@@ -143,7 +118,7 @@ export default function App() {
           <Route path="/driver-hires/:id" element={<RequireAuth><DriverHireDetails /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <FooterGate />
+        <TabBar />
         </HashRouter>
       </ToastProvider>
     </AppProvider>

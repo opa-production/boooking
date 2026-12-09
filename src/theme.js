@@ -12,7 +12,12 @@ const KEY = 'ardena-theme';
 // Keep the browser chrome (mobile address bar) in step with the page bg.
 const THEME_COLOR = { light: '#f4f5f7', dark: '#25272c' };
 
+// Dark mode is hidden for now: everyone gets light, whatever was saved before.
+// Flip DARK_MODE_ENABLED back on (and restore the header toggle) to bring it back.
+const DARK_MODE_ENABLED = false;
+
 function readSaved() {
+  if (!DARK_MODE_ENABLED) return 'light';
   try {
     const v = localStorage.getItem(KEY);
     if (v === 'dark' || v === 'light') return v;

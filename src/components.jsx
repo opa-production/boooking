@@ -1,14 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store.jsx';
-import { useTheme, toggleTheme } from './theme.js';
 import { formatKES } from './data.js';
 import { deliveryBadge } from './cars.js';
-import logoUrl from './assets/logo.svg';
 import logomarkUrl from './assets/logomark.svg';
 import blueMarkUrl from './assets/blue.png';
-import appstoreImg from './assets/appstore.png';
-import playImg from './assets/play.png';
 import emptyVideo from './assets/empty.webm';
 import {
   UserIcon,
@@ -37,6 +33,7 @@ import {
   SteeringIcon,
   UsersIcon,
   ClockIcon,
+  SearchIcon,
 } from './icons.jsx';
 
 /** Floating back arrow, far left — shown on pages that have a page to go back to. */
@@ -337,20 +334,6 @@ function AccountMenu() {
   );
 }
 
-function ThemeButton() {
-  const theme = useTheme();
-  const dark = theme === 'dark';
-  return (
-    <button
-      className="icon-btn"
-      onClick={toggleTheme}
-      aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-      title={dark ? 'Light theme' : 'Dark theme'}
-    >
-      {dark ? <SunIcon size={17} /> : <MoonIcon size={17} />}
-    </button>
-  );
-}
 
 const APP_BANNER_KEY = 'ardena.appBannerDismissed';
 
@@ -464,7 +447,6 @@ export function Header() {
           <NavLink to="/chauffeurs" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
             Hire a driver
           </NavLink>
-          <ThemeButton />
           <AccountMenu />
         </nav>
       </div>
@@ -472,201 +454,36 @@ export function Header() {
   );
 }
 
-// Mirrors the ardena.co.ke footer (ardena-web/index.html) with a Bookings column added.
-const SOCIALS = [
-  { label: 'X', href: 'https://x.com/ardenaAfrica', Icon: XBrandIcon },
-  {
-    label: 'LinkedIn',
-    href: 'https://www.linkedin.com/company/ardena-group/',
-    Icon: LinkedInIcon,
-  },
-  {
-    label: 'Instagram',
-    href: 'https://www.instagram.com/ardena_carrental?igsh=MTE4YmlkdDg4em82MQ==',
-    Icon: InstagramIcon,
-  },
-  { label: 'TikTok', href: 'https://vm.tiktok.com/ZS9RaPxsdJxNK-LfM8K/', Icon: TikTokIcon },
-  { label: 'WhatsApp', href: 'https://wa.me/254702248984', Icon: WhatsAppIcon },
-];
+// Routes that show the floating tab bar on phones and tablets. Screens with
+// their own bottom bar (car page, checkout, chat) or a single task (sign-in)
+// leave it out so nothing stacks at the bottom.
+const TABBAR_ROUTES = [/^\/$/, /^\/chauffeurs$/, /^\/wishlist$/, /^\/trips$/, /^\/profile$/, /^\/notifications$/, /^\/payments$/];
 
-const APP_STORE_URL = 'https://apps.apple.com/app/ardena/id6772513965';
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/dev?id=6656048407762494190';
+/** Floating glass tab bar (phones and tablets), the same tabs as the app. */
+export function TabBar() {
+  const { user } = useApp();
+  const { pathname } = useLocation();
+  if (!TABBAR_ROUTES.some((re) => re.test(pathname))) return null;
 
-const ext = { target: '_blank', rel: 'noopener noreferrer' };
+  const explore = pathname === '/' || pathname.startsWith('/chauffeurs');
+  const tabs = [
+    { to: '/', label: 'Explore', Icon: SearchIcon, active: explore },
+    { to: '/wishlist', label: 'Wishlist', Icon: HeartOutlineIcon, active: pathname === '/wishlist' },
+    { to: '/trips', label: 'Trips', Icon: SuitcaseIcon, active: pathname.startsWith('/trips') },
+    { to: '/messages', label: 'Messages', Icon: ChatIcon, active: pathname === '/messages' },
+    user
+      ? { to: '/profile', label: 'Profile', Icon: UserIcon, active: pathname === '/profile' }
+      : { to: '/login', label: 'Log in', Icon: UserIcon, active: false },
+  ];
 
-export function Footer() {
   return (
-    <footer className="footer">
-      <div className="footer-wrapper">
-        <div className="footer-top">
-          <Link to="/" className="footer-brand">
-            <img src={logoUrl} alt="Ardena" className="footer-logo" />
-          </Link>
-          <p className="footer-tagline">
-            Trusted car rental in Kenya. Connect with verified owners and renters.
-          </p>
-        </div>
-        <hr className="footer-divider" />
-        <div className="footer-main">
-          <div className="footer-col">
-            <h4 className="footer-col-title">Bookings</h4>
-            <ul className="footer-links">
-              <li>
-                <Link to="/">Browse cars</Link>
-              </li>
-              <li>
-                <Link to="/trips">My trips</Link>
-              </li>
-              <li>
-                <Link to="/chauffeurs">Hire a driver</Link>
-              </li>
-              <li>
-                <Link to="/drive">Drive with Ardena</Link>
-              </li>
-              <li>
-                <Link to="/wishlist">Wishlist</Link>
-              </li>
-              <li>
-                <Link to="/messages">Messages</Link>
-              </li>
-              <li>
-                <Link to="/payments">Payment methods</Link>
-              </li>
-              <li>
-                <Link to="/profile">Profile</Link>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4 className="footer-col-title">Company</h4>
-            <ul className="footer-links">
-              <li>
-                <a href="https://ardena.co.ke/about" {...ext}>
-                  About Us
-                </a>
-              </li>
-              <li>
-                <a href="https://ardena.co.ke/teams" {...ext}>
-                  Team
-                </a>
-              </li>
-              <li>
-                <a href="https://ardena.co.ke/help" {...ext}>
-                  Help
-                </a>
-              </li>
-              <li>
-                <a href="https://business.ardena.co.ke" {...ext}>
-                  Ardena Business
-                </a>
-              </li>
-              <li>
-                <a href="https://brandfetch.com/ardena.co.ke" {...ext}>
-                  Brand Kit
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4 className="footer-col-title">Locations</h4>
-            <ul className="footer-links">
-              <li>
-                <a href="https://ardena.co.ke/car-rental-nairobi" {...ext}>
-                  Nairobi
-                </a>
-              </li>
-              <li>
-                <a href="https://ardena.co.ke/car-rental-mombasa" {...ext}>
-                  Mombasa
-                </a>
-              </li>
-              <li>
-                <a href="https://ardena.co.ke/car-rental-kisumu" {...ext}>
-                  Kisumu
-                </a>
-              </li>
-              <li>
-                <a href="https://ardena.co.ke/car-rental-nakuru" {...ext}>
-                  Nakuru
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4 className="footer-col-title">Contact</h4>
-            <ul className="footer-contact">
-              <li>
-                <a href="mailto:support@ardena.co.ke">
-                  <span className="footer-contact-icon" aria-hidden="true">
-                    <MailIcon size={15} />
-                  </span>
-                  support@ardena.co.ke
-                </a>
-              </li>
-              <li>
-                <span className="footer-contact-icon" aria-hidden="true">
-                  <PhoneIcon size={15} />
-                </span>
-                +254 707 856 829
-              </li>
-              <li>
-                <span className="footer-contact-icon" aria-hidden="true">
-                  <MapPinIcon size={15} />
-                </span>
-                Nakuru, Kenya
-              </li>
-            </ul>
-          </div>
-          <div className="footer-social-block">
-            <div className="footer-social">
-              {SOCIALS.map(({ label, href, Icon }) => (
-                <a key={label} href={href} className="footer-social-icon" aria-label={label} {...ext}>
-                  <Icon size={20} />
-                </a>
-              ))}
-            </div>
-            <div className="footer-store-badges">
-              <a
-                href={APP_STORE_URL}
-                className="footer-store-badge footer-store-badge--appstore"
-                aria-label="Download on the App Store"
-                {...ext}
-              >
-                <img src={appstoreImg} alt="" className="footer-store-badge-img" />
-              </a>
-              <a
-                href={PLAY_STORE_URL}
-                className="footer-store-badge"
-                aria-label="Get it on Google Play"
-                {...ext}
-              >
-                <img src={playImg} alt="" className="footer-store-badge-img" />
-              </a>
-            </div>
-          </div>
-        </div>
-        <hr className="footer-divider" />
-        <div className="footer-bottom">
-          <p className="footer-copyright">© {new Date().getFullYear()} ardena. All rights reserved.</p>
-          <div className="footer-legal">
-            <a href="https://ardena.co.ke/terms" {...ext}>
-              Terms &amp; Conditions
-            </a>
-            <a href="https://ardena.co.ke/privacy" {...ext}>
-              Privacy Policy
-            </a>
-            <a href="https://ardena.co.ke/legal" {...ext}>
-              Legal
-            </a>
-            <a href="https://ardena.co.ke/insurance" {...ext}>
-              Insurance &amp; Protection
-            </a>
-            <a href="https://ardena.co.ke/delete-account" {...ext}>
-              Delete Account &amp; Data
-            </a>
-          </div>
-        </div>
-      </div>
-    </footer>
+    <nav className="tabbar" aria-label="Main">
+      {tabs.map(({ to, label, Icon, active }) => (
+        <Link key={to} to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+          <Icon size={21} />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }
