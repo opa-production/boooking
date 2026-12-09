@@ -285,8 +285,8 @@ function AccountMenu() {
       {open && (
         <div className="account-menu">
           <div className="who">
-            <b>{user.fullName}</b>
-            <span>{user.email}</span>
+            <b>{user.fullName || 'Your account'}</b>
+            <span>{user.email || user.phone}</span>
           </div>
           <button className="menu-item" onClick={() => go('/profile')}>
             <UserIcon size={17} /> Profile

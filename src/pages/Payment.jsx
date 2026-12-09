@@ -16,7 +16,14 @@ import {
   CARD_POLL_TRIES,
 } from '../payments.js';
 import { clearPendingDriverHire } from '../driverHandoff.js';
-import { PhoneIcon, CreditCardIcon } from '../icons.jsx';
+import { PhoneIcon, CreditCardIcon, ShieldIcon } from '../icons.jsx';
+import VerifyDialog from '../Verify.jsx';
+import BookingGate from '../BookingGate.jsx';
+import { saveBookingDraft } from '../readiness.js';
+
+// The server's 403s on POST /client/bookings, told apart by their wording.
+const isProfileError = (e) => e?.status === 403 && /complete your profile/i.test(e.message || '');
+const isLicenceError = (e) => e?.status === 403 && /licen[cs]e/i.test(e.message || '');
 
 /** The POST /client/bookings body for the trip chosen on the previous step. */
 function bookingPayload(state) {
@@ -31,6 +38,8 @@ function bookingPayload(state) {
     check_in_preference: state.checkIn,
     special_requirements: state.notes || null,
     payment_mode: state.paymentMode || 'full',
+    // Same as the app: the licence is checked last, just before paying.
+    licence_at_payment: true,
   };
   if (state.delivery) {
     // The host delivers to and collects from this address: no pickup/return points.
@@ -48,6 +57,11 @@ export default function Payment() {
   const { state, key } = useLocation();
   const navigate = useNavigate();
   const { user } = useApp();
+  // Self-drive without a hired driver: the NTSA licence check opens on Pay.
+  const selfDrive = state?.driveType === 'self' && !state?.chauffeurBookingId;
+  const licenceCleared = useRef(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
 
   const [method, setMethod] = useState('mpesa');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -91,6 +105,9 @@ export default function Payment() {
         return created;
       })
       .catch((e) => {
+        // The account changed since the booking form checked it: show what's
+        // missing with a way to fix it, not a dead-end error.
+        if (isProfileError(e)) setGateOpen(true);
         setCreateError(e.message || 'Couldn’t create your booking. Please try again.');
         throw e;
       })
@@ -193,6 +210,10 @@ export default function Payment() {
 
   const payNow = async () => {
     if (busy || !booking) return;
+    if (selfDrive && !licenceCleared.current) {
+      setVerifyOpen(true);
+      return;
+    }
     setError('');
     setPhase('working');
     setStatusText('Contacting the payment provider…');
@@ -233,9 +254,21 @@ export default function Payment() {
       }
     } catch (e) {
       if (cancelled.current) return;
+      if (isLicenceError(e)) {
+        // The server wants a licence first: open the check instead of failing.
+        setPhase('idle');
+        licenceCleared.current = false;
+        setVerifyOpen(true);
+        return;
+      }
       setPhase('failed');
       setError(e.message || 'Payment failed. Please try again.');
     }
+  };
+
+  const goFinishProfile = () => {
+    if (state.draft) saveBookingDraft(car.id, state.draft);
+    navigate('/profile', { state: { returnTo: `/book/${car.id}` } });
   };
 
   return (
@@ -416,6 +449,13 @@ export default function Payment() {
               {payLabel}
             </button>
 
+            {selfDrive && (
+              <p className="pay-licence-note">
+                <ShieldIcon size={14} /> You&apos;re driving yourself, so the first time you pay we
+                check your driving licence with NTSA. It takes a minute.
+              </p>
+            )}
+
             <div className="notice">
               {split ? (
                 <>
@@ -567,6 +607,29 @@ export default function Payment() {
           {payLabel}
         </button>
       </StickyActionBar>
+
+      <VerifyDialog
+        open={verifyOpen}
+        need="licence"
+        onClose={() => setVerifyOpen(false)}
+        onDone={() => {
+          licenceCleared.current = true;
+          setVerifyOpen(false);
+          payNow();
+        }}
+      />
+
+      <BookingGate
+        open={gateOpen}
+        user={user}
+        onClose={() => setGateOpen(false)}
+        onGoProfile={goFinishProfile}
+        onVerifyId={() => {
+          setGateOpen(false);
+          if (state.draft) saveBookingDraft(car.id, state.draft);
+          navigate(`/book/${car.id}`, { state: { resume: true } });
+        }}
+      />
     </div>
   );
 }

@@ -12,7 +12,7 @@ import Confirmation from './pages/Confirmation.jsx';
 import Trips from './pages/Trips.jsx';
 import TripDetails from './pages/TripDetails.jsx';
 import Login, { Signup, Forgot } from './pages/Login.jsx';
-import { Profile, License } from './pages/Account.jsx';
+import { Profile } from './pages/Account.jsx';
 import Messages from './pages/Messages.jsx';
 import Wishlist from './pages/Wishlist.jsx';
 import Payments from './pages/Payments.jsx';
@@ -47,7 +47,6 @@ const HIDE_FOOTER = [
   /^\/signup$/,
   /^\/forgot$/,
   /^\/profile$/,
-  /^\/license$/,
   /^\/pay$/,
   /^\/book\//,
   /^\/confirmed\//,
@@ -134,7 +133,8 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot" element={<Forgot />} />
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
-          <Route path="/license" element={<RequireAuth><License /></RequireAuth>} />
+          {/* Verification moved into the booking flow; old links land on the profile. */}
+          <Route path="/license" element={<Navigate to="/profile" replace />} />
           <Route path="/payment/result" element={<PaymentResult />} />
           <Route path="/drive" element={<Drive />} />
           <Route path="/chauffeurs" element={<RequireAuth><FindDrivers /></RequireAuth>} />

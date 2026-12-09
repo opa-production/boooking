@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   NAKURU_LOCATIONS,
   DAMAGE_WAIVER_PRICE_PER_DAY,
@@ -13,6 +13,10 @@ import { getCarAvailability, getKycStatus } from '../api.js';
 import { useApp } from '../store.jsx';
 import { CarPhoto, Toggle, BackButton, BookingSteps, StickyActionBar } from '../components.jsx';
 import { DateRangeCalendar, fmtShort } from '../Calendar.jsx';
+import Dialog from '../Dialog.jsx';
+import BookingGate from '../BookingGate.jsx';
+import VerifyDialog from '../Verify.jsx';
+import { missingForBooking, ageFromDob, saveBookingDraft, takeBookingDraft } from '../readiness.js';
 import {
   CalendarIcon,
   MapPinIcon,
@@ -101,7 +105,16 @@ export default function Booking() {
 
 function BookingForm({ car }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useApp();
+  // The form as it was before the renter stepped away to finish their profile.
+  const [draft] = useState(() => takeBookingDraft(car.id) || {});
+  const [gateOpen, setGateOpen] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [ageOpen, setAgeOpen] = useState(false);
+  // Set when the flow should carry on after the profile changes (back from the
+  // profile page, or an ID check just passed); runs once `user` has updated.
+  const [resume, setResume] = useState(Boolean(location.state?.resume));
   // ID photos with an Ardena admin (Dojah couldn't decide): booking waits for them.
   const [idCheckWaiting, setIdCheckWaiting] = useState(false);
   useEffect(() => {
@@ -118,31 +131,46 @@ function BookingForm({ car }) {
   }, [user?.id]);
   const minDays = car.minRentalDays;
 
-  const [pickupDate, setPickupDate] = useState(addDays(new Date(), 1));
-  const [dropoffDate, setDropoffDate] = useState(addDays(new Date(), 1 + minDays));
+  // A saved draft's dates only count while they're still in the future.
+  const draftDates = draft.pickupDate && draft.pickupDate > addDays(new Date(), 0);
+  const [pickupDate, setPickupDate] = useState(
+    draftDates ? draft.pickupDate : addDays(new Date(), 1)
+  );
+  const [dropoffDate, setDropoffDate] = useState(
+    draftDates ? draft.dropoffDate : addDays(new Date(), 1 + minDays)
+  );
   const [calOpen, setCalOpen] = useState(false);
   const calRef = useRef(null);
-  const [pickupTime, setPickupTime] = useState('10:00');
-  const [dropoffTime, setDropoffTime] = useState('10:00');
-  const [sameDropoff, setSameDropoff] = useState(true);
-  const [dropoffLocation, setDropoffLocation] = useState('');
-  const [driveType, setDriveType] = useState(car.driveTypes.length === 1 ? car.driveTypes[0] : null);
+  const [pickupTime, setPickupTime] = useState(draft.pickupTime || '10:00');
+  const [dropoffTime, setDropoffTime] = useState(draft.dropoffTime || '10:00');
+  const [sameDropoff, setSameDropoff] = useState(draft.sameDropoff ?? true);
+  const [dropoffLocation, setDropoffLocation] = useState(draft.dropoffLocation || '');
+  const [driveType, setDriveType] = useState(
+    draft.driveType && car.driveTypes.includes(draft.driveType)
+      ? draft.driveType
+      : car.driveTypes.length === 1
+        ? car.driveTypes[0]
+        : null
+  );
   // Sensible defaults, still switchable: basic protection + self check-in.
-  const [protection, setProtection] = useState('basic');
-  const [checkIn, setCheckIn] = useState('self');
+  const [protection, setProtection] = useState(draft.protection || 'basic');
+  const [checkIn, setCheckIn] = useState(draft.checkIn || 'self');
   const damageWaiver = protection === 'waiver';
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(draft.notes || '');
   const [unavailable, setUnavailable] = useState(() => new Set());
   // Pickup at the host's spot, or delivered to the renter (and collected from there).
-  const [handoff, setHandoff] = useState('pickup');
-  const [deliveryCity, setDeliveryCity] = useState(
-    car.deliveryCities.length === 1 ? car.deliveryCities[0].city : ''
+  const [handoff, setHandoff] = useState(
+    draft.handoff === 'delivery' && car.deliveryAvailable ? 'delivery' : 'pickup'
   );
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [pin, setPin] = useState(null); // { latitude, longitude } from "Use my current location"
+  const [deliveryCity, setDeliveryCity] = useState(
+    draft.deliveryCity || (car.deliveryCities.length === 1 ? car.deliveryCities[0].city : '')
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState(draft.deliveryAddress || '');
+  // { latitude, longitude } from "Use my current location"
+  const [pin, setPin] = useState(draft.pin || null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
-  const [paymentMode, setPaymentMode] = useState('full');
+  const [paymentMode, setPaymentMode] = useState(draft.paymentMode || 'full');
   // A driver hired first (Ardena Chauffeurs) who will drive this car.
   const [driverHire, setDriverHire] = useState(getPendingDriverHire);
   const delivering = handoff === 'delivery';
@@ -234,10 +262,61 @@ function BookingForm({ car }) {
   if (!checkIn) missing.push('check-in');
   if (idCheckWaiting) missing.push('your ID check to finish');
   const canContinue = missing.length === 0;
+  // Self-drive with no hired driver: the licence is checked with NTSA at payment.
+  const selfDrive = driveType === 'self' && !driverHire;
+
+  const currentDraft = () => ({
+    pickupDate,
+    dropoffDate,
+    pickupTime,
+    dropoffTime,
+    sameDropoff,
+    dropoffLocation,
+    driveType,
+    protection,
+    checkIn,
+    notes,
+    handoff,
+    deliveryCity,
+    deliveryAddress,
+    pin,
+    paymentMode,
+  });
+
+  const goFinishProfile = () => {
+    saveBookingDraft(car.id, currentDraft());
+    navigate('/profile', { state: { returnTo: `/book/${car.id}` } });
+  };
+
+  // "Continue to payment": first make sure the account can book at all, so the
+  // renter learns what's missing here, with a way to fix it, not as an error later.
+  const tryContinue = () => {
+    if (!canContinue) return;
+    if (missingForBooking(user).length) {
+      setGateOpen(true);
+      return;
+    }
+    const age = ageFromDob(user?.dob);
+    if (car.minAge && age != null && age < car.minAge) {
+      setAgeOpen(true);
+      return;
+    }
+    continueToPayment();
+  };
+
+  useEffect(() => {
+    if (!resume || !user) return;
+    setResume(false);
+    // Clear the flag from history so Back/refresh doesn't fire it again.
+    if (location.state?.resume) navigate('.', { replace: true, state: {} });
+    tryContinue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resume, user]);
 
   const continueToPayment = () => {
     navigate('/pay', {
       state: {
+        draft: currentDraft(),
         car,
         pickupDate,
         pickupTime,
@@ -619,13 +698,19 @@ function BookingForm({ car }) {
               <div className="notice" style={{ borderColor: 'var(--warning, #f5a623)' }}>
                 <b>We&apos;re verifying your ID.</b> Our team is checking the documents you sent.
                 You can book as soon as it&apos;s done; we&apos;ll text and email you, usually within a
-                few hours. <Link className="link" to="/license">See status</Link>
+                few hours.
               </div>
             )}
 
             <div className="notice">
-              Minimum driver age for this car is <b>{car.minAge} years</b>. Your profile and
-              driver&apos;s licence will be verified before pickup, same as in the app.
+              {car.minAge ? (
+                <>
+                  Drivers must be <b>{car.minAge} or older</b> for this car.{' '}
+                </>
+              ) : null}
+              {selfDrive
+                ? 'Before you pay, we check your ID and driving licence with NTSA. It takes a couple of minutes and you only do it once.'
+                : 'We confirm your ID before your first trip. You only do it once.'}
             </div>
           </div>
 
@@ -690,7 +775,7 @@ function BookingForm({ car }) {
                 className="btn-primary btn-block cta-desktop-only"
                 style={{ marginTop: 22 }}
                 disabled={!canContinue}
-                onClick={continueToPayment}
+                onClick={tryContinue}
               >
                 Continue to payment
               </button>
@@ -712,10 +797,50 @@ function BookingForm({ car }) {
           </>
         }
       >
-        <button className="btn-primary" disabled={!canContinue} onClick={continueToPayment}>
+        <button className="btn-primary" disabled={!canContinue} onClick={tryContinue}>
           Continue to payment
         </button>
       </StickyActionBar>
+
+      <BookingGate
+        open={gateOpen}
+        user={user}
+        onClose={() => setGateOpen(false)}
+        onGoProfile={goFinishProfile}
+        onVerifyId={() => {
+          setGateOpen(false);
+          setVerifyOpen(true);
+        }}
+      />
+
+      <VerifyDialog
+        open={verifyOpen}
+        need="id"
+        onClose={() => setVerifyOpen(false)}
+        onDone={() => {
+          setVerifyOpen(false);
+          setResume(true);
+        }}
+      />
+
+      <Dialog
+        open={ageOpen}
+        onClose={() => setAgeOpen(false)}
+        title={`This car is for drivers ${car.minAge} and over`}
+      >
+        <p className="gate-lead">
+          The host rents this car to drivers aged {car.minAge} and over, and the date of birth on
+          your verified ID puts you under that. Plenty of other cars have a lower age limit.
+        </p>
+        <div className="gate-actions">
+          <button className="btn-primary btn-block" onClick={() => navigate('/')}>
+            Browse other cars
+          </button>
+          <button className="btn-secondary btn-block" onClick={() => setAgeOpen(false)}>
+            Close
+          </button>
+        </div>
+      </Dialog>
     </div>
   );
 }

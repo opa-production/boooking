@@ -7,16 +7,25 @@ import * as api from './api.js';
 
 const AppContext = createContext(null);
 
+// Phone sign-ups get a synthetic '<digits>@phone.ardena.co.ke' address (the
+// column is required on the backend). It isn't a real inbox: never show it.
+const PLACEHOLDER_EMAIL_DOMAIN = '@phone.ardena.co.ke';
+// What verify-otp names a new phone account until the person gives a name.
+export const PLACEHOLDER_NAME = 'Ardena User';
+
 /** Map the API client profile (API.md → GET /client/me) to the shape the pages use. */
 function mapClient(c) {
   if (!c) return null;
-  const parts = (c.full_name || '').trim().split(/\s+/).filter(Boolean);
+  const name = (c.full_name || '').trim() === PLACEHOLDER_NAME ? '' : (c.full_name || '').trim();
+  const parts = name.split(/\s+/).filter(Boolean);
+  const email =
+    c.email && !String(c.email).toLowerCase().endsWith(PLACEHOLDER_EMAIL_DOMAIN) ? c.email : null;
   return {
     id: c.id,
-    fullName: c.full_name || '',
+    fullName: name,
     firstName: parts[0] || 'Ardena',
     lastName: parts.slice(1).join(' '),
-    email: c.email,
+    email,
     phone: c.mobile_number,
     idNumber: c.id_number,
     dob: c.date_of_birth,
@@ -126,6 +135,20 @@ export function AppProvider({ children }) {
     adoptProfile(await api.loginWithGoogle(idToken));
   };
 
+  /** Verifies the SMS code: signs in, or creates the account for a new number. */
+  const signInWithPhone = async (phone, otp) => {
+    const { client: profile, isNewAccount } = await api.verifyPhoneOtp(phone, otp);
+    adoptProfile(profile);
+    return { isNewAccount };
+  };
+
+  /** Re-read the profile (e.g. after an ID check filled in the ID number and date of birth). */
+  const refreshProfile = async () => {
+    const profile = await api.getMe();
+    adoptProfile(profile);
+    return mapClient(profile);
+  };
+
   const signUp = async ({ fullName, email, password, passwordConfirmation }) => {
     await api.register({ fullName, email, password, passwordConfirmation });
     // Register returns no tokens — log in with the new credentials.
@@ -137,13 +160,13 @@ export function AppProvider({ children }) {
     setClient(null);
   };
 
-  /** PUT /client/profile with only the changed fields; adopts the returned profile. */
+  /** PATCH /client/profile with only the changed fields; adopts the returned profile. */
   const updateProfile = async (fields) => {
     const updated = await api.updateProfile(fields);
     // Some deployments return { client: {...} } or a bare message — fall back to a refetch.
     const profile = updated && updated.id ? updated : (updated && updated.client) || (await api.getMe());
     adoptProfile(profile);
-    return profile;
+    return mapClient(profile);
   };
 
   const value = {
@@ -151,6 +174,8 @@ export function AppProvider({ children }) {
     authPending,
     signInWithPassword,
     signInWithGoogle,
+    signInWithPhone,
+    refreshProfile,
     signUp,
     signOut,
     updateProfile,

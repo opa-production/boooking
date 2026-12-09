@@ -150,6 +150,26 @@ export async function loginWithGoogle(idToken) {
   return data.client;
 }
 
+/**
+ * Phone sign-in and sign-up are one flow (same endpoints as the app): request-otp
+ * texts a code to any number and reveals nothing about whether it has an
+ * account; verify-otp signs in, or creates the account if the number is new.
+ */
+export function requestPhoneOtp(phone) {
+  return request('/client/auth/phone/request-otp', { method: 'POST', body: { phone } });
+}
+
+/** The code is single use. Returns { client, isNewAccount }. */
+export async function verifyPhoneOtp(phone, otp) {
+  const data = await request('/client/auth/phone/verify-otp', {
+    method: 'POST',
+    body: { phone, otp: String(otp) },
+  });
+  setTokens(data);
+  storeClient(data.client);
+  return { client: data.client, isNewAccount: data.is_new_account === true };
+}
+
 /** Register does not log you in — call login() right after. */
 export function register({ fullName, email, password, passwordConfirmation }) {
   return request('/client/auth/register', {
@@ -178,10 +198,11 @@ export function getMe() {
   return request('/client/me', { auth: true });
 }
 
-/** Partial profile update (full_name, mobile_number, date_of_birth, gender, bio, …).
- * Returns the updated client profile. */
+/** Partial profile update (full_name, mobile_number, gender, bio, …). PATCH, not
+ * PUT: the PUT demands mobile number, ID number, date of birth and gender on every
+ * call, which a new phone account doesn't have yet. Returns the full profile. */
 export function updateProfile(fields) {
-  return request('/client/profile', { method: 'PUT', body: fields, auth: true });
+  return request('/client/profile', { method: 'PATCH', body: fields, auth: true });
 }
 
 // ---------- cars (public, no token needed) ----------
@@ -547,6 +568,39 @@ export function saveDrivingLicense(fields, exists) {
     body: fields,
     auth: true,
   });
+}
+
+/**
+ * NTSA licence check (Peleza), asked for just before paying for a self-drive
+ * trip. Answers { result: found | expired | mismatch | not_found | unavailable,
+ * licence?, verification_id? }. 428 = verify the ID first, 403 = use the ID
+ * number on the profile, 409 = already verified, 429 = too many lookups.
+ */
+export function verifyLicenceWithNtsa(idNumber) {
+  return request('/client/driving-license/verify', {
+    method: 'POST',
+    body: { id_number: idNumber, consent: true },
+    auth: true,
+  });
+}
+
+/** The renter confirmed the found licence is theirs; it's saved as verified. */
+export function confirmNtsaLicence(verificationId) {
+  return request('/client/driving-license/verify/confirm', {
+    method: 'POST',
+    body: { verification_id: verificationId },
+    auth: true,
+  });
+}
+
+/** A licence record (GET /client/driving-license may wrap it as { licence }). */
+export function unwrapLicence(data) {
+  return (data && data.licence) || (data && data.license_number ? data : null);
+}
+
+/** Checked with NTSA: the only licence that lets a self-drive trip be paid for without asking. */
+export function isLicenceVerified(record) {
+  return Boolean(record && (record.source === 'ntsa' || record.verified_at || record.is_verified));
 }
 
 // ---------- Ardena Chauffeurs: hiring a driver (auth) ----------
