@@ -6739,3 +6739,13 @@ a.trip-card:hover {
 .breakdown .row.promo-row > span:last-child {
   color: var(--success);
 }
+
+/* Photo verification (Account → licence), the fallback for the Dojah widget. */
+.kyc-photo-form {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  padding: var(--sp-4, 16px);
+  margin: 0 0 var(--sp-4, 16px);
+}
+.kyc-photo-form .field { margin-bottom: var(--sp-3, 12px); }
+.kyc-photo-form input[type='file'] { width: 100%; }

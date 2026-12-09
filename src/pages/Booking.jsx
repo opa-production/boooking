@@ -9,7 +9,8 @@ import {
 } from '../data.js';
 import { useCar, unavailableDateSet, deliveryFeeLabel } from '../cars.js';
 import { getPendingDriverHire, clearPendingDriverHire } from '../driverHandoff.js';
-import { getCarAvailability } from '../api.js';
+import { getCarAvailability, getKycStatus } from '../api.js';
+import { useApp } from '../store.jsx';
 import { CarPhoto, Toggle, BackButton, BookingSteps, StickyActionBar } from '../components.jsx';
 import { DateRangeCalendar, fmtShort } from '../Calendar.jsx';
 import {
@@ -100,6 +101,21 @@ export default function Booking() {
 
 function BookingForm({ car }) {
   const navigate = useNavigate();
+  const { user } = useApp();
+  // ID photos with an Ardena admin (Dojah couldn't decide): booking waits for them.
+  const [idCheckWaiting, setIdCheckWaiting] = useState(false);
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let on = true;
+    getKycStatus()
+      .then((k) => on && setIdCheckWaiting(Boolean(k && k.awaiting_review)))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+    // user is rebuilt every render; its id is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
   const minDays = car.minRentalDays;
 
   const [pickupDate, setPickupDate] = useState(addDays(new Date(), 1));
@@ -216,6 +232,7 @@ function BookingForm({ car }) {
   if (!driveType) missing.push('drive type');
   if (!protection) missing.push('protection');
   if (!checkIn) missing.push('check-in');
+  if (idCheckWaiting) missing.push('your ID check to finish');
   const canContinue = missing.length === 0;
 
   const continueToPayment = () => {
@@ -597,6 +614,14 @@ function BookingForm({ car }) {
                 />
               </div>
             </div>
+
+            {idCheckWaiting && (
+              <div className="notice" style={{ borderColor: 'var(--warning, #f5a623)' }}>
+                <b>We&apos;re verifying your ID.</b> Our team is checking the documents you sent.
+                You can book as soon as it&apos;s done; we&apos;ll text and email you, usually within a
+                few hours. <Link className="link" to="/license">See status</Link>
+              </div>
+            )}
 
             <div className="notice">
               Minimum driver age for this car is <b>{car.minAge} years</b>. Your profile and

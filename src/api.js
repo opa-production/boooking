@@ -420,6 +420,16 @@ export function getKycStatus() {
   return request('/client/kyc/status', { auth: true });
 }
 
+/**
+ * Photo verification (same endpoint as the app): document front/back + selfie as
+ * base64 JPEG. Answers { status: approved | pending | declined, decision_reason }.
+ * When Dojah can't run, the backend keeps the photos for an Ardena admin and
+ * answers "pending" — the user is never failed for our outage.
+ */
+export function verifyIdentityPhotos(body) {
+  return request('/identity/verify', { method: 'POST', body, auth: true });
+}
+
 /** Same hosted-widget URL the app opens (document scan + liveness + face match). */
 export function buildDojahUrl(creds) {
   const params = new URLSearchParams({

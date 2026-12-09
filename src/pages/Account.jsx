@@ -191,6 +191,137 @@ const ID_TYPES = [
 
 const KYC_POLL_MS = 8000;
 
+// ---------- photo verification (fallback when the Dojah widget can't run) ----------
+
+const PHOTO_DOC_TYPES = [
+  { value: 'NATIONAL_ID', label: 'National ID', back: true },
+  { value: 'PASSPORT', label: 'Passport', back: false },
+  { value: 'ALIEN_ID', label: 'Alien ID', back: true },
+];
+
+/** Shrink a photo to a JPEG the backend accepts (8 KB – 6 MB), as bare base64. */
+function photoToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('That file isn’t a photo we can read. Use a JPG or PNG.'));
+    };
+    img.src = url;
+  });
+}
+
+function PhotoPick({ label, hint, capture, file, onPick }) {
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <div className="control">
+        <input
+          type="file"
+          accept="image/*"
+          capture={capture}
+          onChange={(e) => onPick(e.target.files && e.target.files[0] ? e.target.files[0] : null)}
+        />
+      </div>
+      <span className="choose-hint">{file ? `✓ ${file.name}` : hint}</span>
+    </div>
+  );
+}
+
+/** Same checks as the app: document photo(s) + selfie, sent to /identity/verify. */
+function PhotoVerification({ onDone, onCancel }) {
+  const [docType, setDocType] = useState('NATIONAL_ID');
+  const [idNumber, setIdNumber] = useState('');
+  const [front, setFront] = useState(null);
+  const [back, setBack] = useState(null);
+  const [selfie, setSelfie] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const needsBack = PHOTO_DOC_TYPES.find((t) => t.value === docType)?.back;
+  const ready = front && selfie && (!needsBack || back) && idNumber.trim();
+
+  const submit = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const body = {
+        document_type: docType,
+        id_number: idNumber.trim(),
+        document_front: await photoToBase64(front),
+        selfie: await photoToBase64(selfie),
+      };
+      if (needsBack) body.document_back = await photoToBase64(back);
+      onDone(await api.verifyIdentityPhotos(body));
+    } catch (e) {
+      setError(e.message || 'We couldn’t send your photos. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="kyc-photo-form">
+      <p style={{ marginTop: 0 }}>
+        Take clear photos of your original document (not a copy or a screen) and a selfie facing
+        the light. You can use your phone camera.
+      </p>
+      <div className="two-col">
+        <div className="field">
+          <label>Document</label>
+          <div className="control">
+            <select value={docType} onChange={(e) => setDocType(e.target.value)}>
+              {PHOTO_DOC_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="field">
+          <label>{docType === 'PASSPORT' ? 'Passport number' : 'ID number'}</label>
+          <div className="control">
+            <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} placeholder="As printed" />
+          </div>
+        </div>
+      </div>
+      <PhotoPick
+        label={docType === 'PASSPORT' ? 'Photo page' : 'Front of the ID'}
+        hint="All four corners in the frame"
+        capture="environment"
+        file={front}
+        onPick={setFront}
+      />
+      {needsBack && (
+        <PhotoPick label="Back of the ID" hint="All four corners in the frame" capture="environment" file={back} onPick={setBack} />
+      )}
+      <PhotoPick label="Selfie" hint="Face the camera, no hat or glasses" capture="user" file={selfie} onPick={setSelfie} />
+      {error && (
+        <p style={{ color: 'var(--error)', fontSize: 'var(--fs-sm)', fontWeight: 700 }}>{error}</p>
+      )}
+      <div style={{ display: 'flex', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
+        <button className="btn-primary" disabled={!ready || busy} onClick={submit}>
+          {busy ? 'Sending…' : 'Send for verification'}
+        </button>
+        <button className="btn-secondary" disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function fmtDate(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleDateString('en-KE', {
@@ -428,6 +559,9 @@ export function License() {
   const [lookup, setLookup] = useState(null);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState('');
+  // Photo upload instead of the Dojah widget (or when the widget can't start).
+  const [photoMode, setPhotoMode] = useState(false);
+  const [photoResult, setPhotoResult] = useState(null);
   const pollRef = useRef(null);
 
   const refreshStatus = () =>
@@ -491,10 +625,19 @@ export function License() {
       setSession({ url: api.buildDojahUrl(creds) });
       setQrFailed(false);
     } catch (e) {
-      setError(e.message || 'Could not start verification. Please try again.');
+      // The widget can't start (e.g. our verification provider is down): offer
+      // the photo route, which an Ardena admin checks if needed.
+      setError('');
+      setPhotoMode(true);
     } finally {
       setStarting(false);
     }
+  };
+
+  const photosSent = (result) => {
+    setPhotoMode(false);
+    setPhotoResult(result);
+    refreshStatus();
   };
 
   if (loading) {
@@ -506,6 +649,7 @@ export function License() {
   }
 
   const status = kyc?.status || 'not_started';
+  const waitingOnTeam = status === 'pending' && kyc?.awaiting_review;
   const uploaded = Boolean(user.licenseDocumentUrl);
 
   return (
@@ -550,6 +694,24 @@ export function License() {
             </span>
           </div>
 
+          {waitingOnTeam && (
+            <div className="notice" style={{ marginTop: 0 }}>
+              <b>We&apos;re verifying your documents.</b> Our team is checking the photos you sent.
+              We&apos;ll text and email you as soon as you&apos;re verified, usually within a few
+              hours, and you can book straight after. This page updates automatically.
+            </div>
+          )}
+
+          {photoResult && photoResult.status === 'declined' && (
+            <div className="notice" style={{ marginTop: 0 }}>
+              {photoResult.decision_reason || 'We couldn’t verify those photos.'} Please try again.
+            </div>
+          )}
+
+          {photoMode && !waitingOnTeam && (
+            <PhotoVerification onDone={photosSent} onCancel={() => setPhotoMode(false)} />
+          )}
+
           {status === 'declined' && (
             <div className="notice" style={{ marginTop: 0 }}>
               Your last attempt was declined
@@ -557,14 +719,14 @@ export function License() {
             </div>
           )}
 
-          {status === 'pending' && !session && (
+          {status === 'pending' && !session && !waitingOnTeam && (
             <div className="notice" style={{ marginTop: 0 }}>
               Your verification is being reviewed. This page updates automatically.
             </div>
           )}
 
           {/* Optional: confirm government ID to prefill the profile */}
-          {!session && (
+          {!session && !photoMode && !waitingOnTeam && (
             <>
               <div className="field">
                 <label>
@@ -619,6 +781,13 @@ export function License() {
                   : status === 'pending'
                     ? 'Restart verification'
                     : 'Start verification'}
+              </button>
+              <button
+                className="btn-secondary btn-block"
+                style={{ marginTop: 'var(--sp-3)' }}
+                onClick={() => setPhotoMode(true)}
+              >
+                Upload ID photos instead
               </button>
             </>
           )}
