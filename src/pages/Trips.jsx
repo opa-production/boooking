@@ -15,7 +15,6 @@ import {
   TrashIcon,
   CheckIcon,
   XIcon,
-  UsersIcon,
   SuitcaseIcon,
 } from '../icons.jsx';
 
@@ -64,17 +63,10 @@ export default function Trips() {
       });
   };
 
-  // "You would also love": top-rated cars the renter hasn't booked yet.
-  const bookedCarIds = new Set(bookings.map((b) => b.car.id));
-  const suggestions = allCars
-    .filter((c) => !bookedCarIds.has(c.id))
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-    .slice(0, 5);
-
   return (
     <div className="page">
       <div className="container" style={{ maxWidth: 1240 }}>
-        <div className="trips-layout">
+        <div className="trips-layout single">
           <div>
             <div className="nots-tabs trips-tabs" role="tablist">
               <button
@@ -212,33 +204,6 @@ export default function Trips() {
             )}
           </div>
 
-          <div>
-            <h2 className="plain-label">You would also love</h2>
-            <div className="love-panel">
-              {suggestions.length === 0 ? (
-                <p className="trips-none" style={{ margin: 0 }}>
-                  Loading suggestions…
-                </p>
-              ) : (
-                suggestions.map((car) => (
-                  <Link to={`/cars/${car.id}`} className="love-item" key={car.id}>
-                    <CarPhoto car={car} className="pic" />
-                    <span className="love-text">
-                      <b>{car.name}</b>
-                      <span className="love-meta">
-                        <StarIcon size={11} /> {ratingLabel(car)} · <UsersIcon size={11} />{' '}
-                        {car.seats} seats · {car.transmission}
-                      </span>
-                      <span className="love-meta">
-                        <MapPinIcon size={11} /> {car.locationName}
-                      </span>
-                      <span className="love-price">{formatKES(car.pricePerDay)}/day</span>
-                    </span>
-                  </Link>
-                ))
-              )}
-            </div>
-          </div>
         </div>
       </div>
     </div>

@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 const KEY = 'ardena-theme';
 
 // Keep the browser chrome (mobile address bar) in step with the page bg.
-const THEME_COLOR = { light: '#f4f5f7', dark: '#25272c' };
+const THEME_COLOR = { light: '#ffffff', dark: '#25272c' };
 
 // Dark mode is hidden for now: everyone gets light, whatever was saved before.
 // Flip DARK_MODE_ENABLED back on (and restore the header toggle) to bring it back.

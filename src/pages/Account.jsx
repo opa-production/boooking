@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../store.jsx';
+import Dialog from '../Dialog.jsx';
 import { Avatar } from '../components.jsx';
 import * as api from '../api.js';
 import { useToast } from '../toast.jsx';
@@ -10,7 +11,7 @@ import {
   ShieldIcon,
   IdCardIcon,
   ChevronRightIcon,
-  BellIcon,
+  CogIcon,
   CreditCardIcon,
   SteeringIcon,
   LogOutIcon,
@@ -244,6 +245,7 @@ export function Profile() {
   return (
     <div className="page">
       <div className="container profile-wrap">
+        <ProfileSettings />
         {returnTo && (
           <div className="return-banner">
             <div>
@@ -401,7 +403,6 @@ export function Profile() {
               </p>
             </div>
             <VerificationCard />
-            <AccountLinks />
           </div>
         </div>
       </div>
@@ -409,35 +410,43 @@ export function Profile() {
   );
 }
 
-/** What used to sit in the top bar's account menu, now that the menu is gone. */
-function AccountLinks() {
+/** The settings button (top right) and the sheet it opens: what used to sit in
+ * the top bar's account menu. */
+function ProfileSettings() {
   const { signOut } = useApp();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const links = [
-    { to: '/notifications', label: 'Notifications', Icon: BellIcon },
     { to: '/payments', label: 'Payments', Icon: CreditCardIcon },
     { to: '/drive', label: 'Drive with Ardena', Icon: SteeringIcon },
   ];
   return (
-    <div className="account-links">
-      {links.map(({ to, label, Icon }) => (
-        <button key={to} type="button" className="account-link" onClick={() => navigate(to)}>
-          <Icon size={18} />
-          <span>{label}</span>
-          <ChevronRightIcon size={16} />
-        </button>
-      ))}
-      <button
-        type="button"
-        className="account-link danger"
-        onClick={() => {
-          signOut();
-          navigate('/');
-        }}
-      >
-        <LogOutIcon size={18} />
-        <span>Log out</span>
+    <>
+      <button type="button" className="glass-btn profile-settings-btn" aria-label="Settings" onClick={() => setOpen(true)}>
+        <CogIcon size={20} />
       </button>
-    </div>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Settings">
+        <div className="account-links">
+          {links.map(({ to, label, Icon }) => (
+            <button key={to} type="button" className="account-link" onClick={() => navigate(to)}>
+              <Icon size={18} />
+              <span>{label}</span>
+              <ChevronRightIcon size={16} />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="account-link danger"
+            onClick={() => {
+              signOut();
+              navigate('/');
+            }}
+          >
+            <LogOutIcon size={18} />
+            <span>Log out</span>
+          </button>
+        </div>
+      </Dialog>
+    </>
   );
 }

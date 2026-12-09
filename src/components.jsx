@@ -8,7 +8,6 @@ import emptyVideo from './assets/empty.webm';
 import {
   UserIcon,
   SuitcaseIcon,
-  CheckIcon,
   HeartIcon,
   HeartOutlineIcon,
   ChatIcon,
@@ -72,24 +71,20 @@ export function CarPhoto({ car, index = 0, className, onClick }) {
 /** Checkout progress indicator: Trip details → Payment → Confirmed.
  * `current` is 1-based; earlier steps render as done (check), later as pending. */
 export function BookingSteps({ current }) {
+  // A thin dark bar in three parts, filled up to the current step.
   const steps = ['Trip details', 'Payment', 'Confirmed'];
   return (
-    <div className="booking-steps" aria-label={`Step ${current} of ${steps.length}`}>
-      {steps.map((label, i) => {
-        const n = i + 1;
-        const state = n < current ? 'done' : n === current ? 'active' : '';
-        return (
-          <React.Fragment key={label}>
-            <div className={`bstep ${state}`}>
-              <span className="bstep-dot">{n < current ? <CheckIcon size={14} /> : n}</span>
-              <span className="bstep-label">{label}</span>
-            </div>
-            {i < steps.length - 1 && (
-              <span className={`bstep-line${n < current ? ' done' : ''}`} />
-            )}
-          </React.Fragment>
-        );
-      })}
+    <div
+      className="progress-bar"
+      role="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={steps.length}
+      aria-valuenow={current}
+      aria-label={`Step ${current} of ${steps.length}: ${steps[current - 1]}`}
+    >
+      {steps.map((label, i) => (
+        <span key={label} className={i < current ? 'on' : ''} />
+      ))}
     </div>
   );
 }

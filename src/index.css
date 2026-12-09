@@ -8678,3 +8678,352 @@ body:has(.tabbar) .toast-stack {
     padding-bottom: 12px;
   }
 }
+
+/* ============================================================
+   White page, dark selections, simple checkout (Dec 2026)
+   ============================================================ */
+
+/* The page is white like the cards; cards keep a hairline so they still read. */
+:root:not([data-theme='dark']) {
+  --bg: #ffffff;
+}
+
+body {
+  background: #ffffff;
+}
+
+/* The only blue left on a choice screen is the main button. */
+.choice-btn:hover,
+.protect-card:hover:not(.disabled) {
+  border-color: rgba(22, 24, 29, 0.4);
+  color: var(--text);
+}
+
+.choice-btn.selected,
+.protect-card.selected {
+  border: 1.5px solid #16181d;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.choice-btn.selected .radio-dot,
+.protect-card.selected .radio-dot,
+.report-reason.selected .radio-dot {
+  border-color: #16181d;
+}
+
+.choice-btn.selected .radio-dot::after,
+.protect-card.selected .radio-dot::after,
+.report-reason.selected .radio-dot::after {
+  background: #16181d;
+}
+
+.protect-tag {
+  color: var(--text-2);
+  background: var(--chip-tint);
+}
+
+.switch.on {
+  background: #16181d;
+}
+
+.btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: var(--r-pill);
+  background: #16181d;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+
+.btn-dark:disabled {
+  opacity: 0.4;
+}
+
+.btn-dark.btn-block {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ---------- progress: a thin dark bar in three parts ---------- */
+.progress-bar {
+  display: flex;
+  gap: 6px;
+  width: min(220px, 50%);
+  margin: 14px auto 26px;
+}
+
+.progress-bar span {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(22, 24, 29, 0.1);
+  transition: background 0.3s ease;
+}
+
+.progress-bar span.on {
+  background: #16181d;
+}
+
+/* ---------- checkout: one column of summary rows ---------- */
+.checkout-wrap {
+  max-width: 600px;
+}
+
+.checkout-title {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  margin-bottom: 20px;
+}
+
+.co-card {
+  border: 1px solid rgba(22, 24, 29, 0.12);
+  border-radius: var(--r-lg);
+  padding: 6px 20px;
+  background: var(--surface);
+}
+
+.co-car {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+/* rounded, not square: a soft-cornered tile */
+.co-car .co-pic {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.co-car b {
+  display: block;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+}
+
+.co-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+
+.co-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.co-card > .co-row:last-of-type,
+.co-card > .co-breakdown {
+  border-bottom: 0;
+}
+
+.co-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.co-label {
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.co-value {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.co-value.strong {
+  color: var(--text);
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+
+.co-row-warn {
+  color: var(--error);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.co-change {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #f1f2f4;
+  color: var(--text);
+  font-weight: 700;
+  font-size: var(--fs-xs);
+}
+
+.co-change:hover {
+  background: #e7e8eb;
+}
+
+.co-breakdown {
+  padding: 4px 0 16px;
+}
+
+.co-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: #f6f7f8;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.co-note .icon-btn {
+  margin-left: auto;
+}
+
+.co-fine {
+  margin-top: 18px;
+  font-size: var(--fs-xs);
+  color: var(--hint);
+  line-height: 1.5;
+}
+
+.co-fine.left {
+  margin: 4px 0 14px;
+}
+
+.co-cta {
+  margin-top: 18px;
+}
+
+.co-warn {
+  margin: 0 0 12px;
+  color: var(--error);
+  font-size: var(--fs-sm);
+}
+
+.co-seg {
+  margin-bottom: 16px;
+}
+
+.co-seg .choice-btn {
+  min-width: 0;
+}
+
+.co-cal {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.co-static {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  color: var(--text-2);
+}
+
+.co-static span {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+}
+
+.co-static b {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.checkout .toggle-row {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 600px) {
+  .checkout-title {
+    font-size: var(--fs-xl);
+    margin-bottom: 16px;
+  }
+
+  .co-card {
+    padding: 4px 16px;
+  }
+
+  .co-car .co-pic {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+  }
+
+  /* back arrow and the bar share the first line */
+  .checkout .progress-bar {
+    margin-top: 4px;
+  }
+}
+
+/* ---------- trips: no side column; tabs centred ---------- */
+.trips-layout.single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.trips-tabs {
+  justify-content: center;
+}
+
+/* ---------- profile: settings button, centred head on phones ---------- */
+.profile-wrap {
+  position: relative;
+}
+
+.profile-settings-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 70;
+}
+
+.profile-wrap > :nth-child(2) {
+  margin-top: 56px;
+}
+
+@media (max-width: 620px) {
+  .profile-head {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .profile-head .avatar {
+    width: 88px !important;
+    height: 88px !important;
+    font-size: 30px !important;
+  }
+}
+
+.nots-tab.active {
+  border-bottom-color: #16181d;
+}
+
+/* Screens with their own Reserve / Pay button (car page, checkout) skip the
+   tab bar on every width, so it never sits on top of that button. */
+body:has(.sticky-action-bar) .tabbar {
+  display: none;
+}

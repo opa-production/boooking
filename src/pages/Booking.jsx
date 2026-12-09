@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   NAKURU_LOCATIONS,
@@ -127,8 +127,9 @@ function BookingForm({ car }) {
   const [dropoffDate, setDropoffDate] = useState(
     draftDates ? draft.dropoffDate : addDays(new Date(), 1 + minDays)
   );
-  const [calOpen, setCalOpen] = useState(false);
-  const calRef = useRef(null);
+  // Which row's editor is open: dates | handoff | drive | protection | pay | notes
+  const [editing, setEditing] = useState(null);
+  const [showBreakdown, setShowBreakdown] = useState(false);
   const [pickupTime, setPickupTime] = useState(draft.pickupTime || '10:00');
   const [dropoffTime, setDropoffTime] = useState(draft.dropoffTime || '10:00');
   const [sameDropoff, setSameDropoff] = useState(draft.sameDropoff ?? true);
@@ -163,14 +164,6 @@ function BookingForm({ car }) {
   const [driverHire, setDriverHire] = useState(getPendingDriverHire);
   const delivering = handoff === 'delivery';
   const deliveryChoice = car.deliveryCities.find((d) => d.city === deliveryCity) || null;
-
-  useEffect(() => {
-    const onClick = (e) => {
-      if (calRef.current && !calRef.current.contains(e.target)) setCalOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
-  }, []);
 
   // Grey out already-booked / blocked days for the next four months.
   useEffect(() => {
@@ -334,451 +327,418 @@ function BookingForm({ car }) {
     });
   };
 
+  const protectionChoice = PROTECTION_OPTIONS.find((o) => o.id === protection);
+  const driveLabel = driveType === 'self' ? 'Self drive' : driveType === 'chauffeur' ? 'With chauffeur' : null;
+  const checkInLabel = checkIn === 'assisted' ? 'Assisted by host' : 'Self check-in';
+  const datesLabel = dropoffDate
+    ? `${fmtShort(pickupDate)}, ${pickupTime} – ${fmtShort(dropoffDate)}, ${dropoffTime}`
+    : `${fmtShort(pickupDate)} – add a return date`;
+  const handoffLabel = delivering
+    ? deliveryChoice
+      ? `Delivered in ${deliveryChoice.city}${deliveryAddress.trim() ? ` · ${deliveryAddress.trim()}` : pin ? ' · your location' : ''}`
+      : 'Delivery: choose a city and address'
+    : `${car.locationName}, ${car.city}${sameDropoff ? ' · return here' : dropoffLocation ? ` · return at ${dropoffLocation}` : ''}`;
+  const close = () => setEditing(null);
+
   return (
-    <div className="page booking-page">
-      <div className="container">
+    <div className="page booking-page checkout">
+      <div className="container checkout-wrap">
         <BackButton to={`/cars/${car.id}`} />
         <BookingSteps current={1} />
 
-        <div className="booking-layout">
-          <div className="form-card">
-            {/* phones: the car up top, since the summary card sits below the form */}
-            <div className="mini-car booking-car-top">
-              <CarPhoto car={car} className="pic" />
-              <div>
-                <b>{car.name}</b>
-                <div className="car-meta">
-                  {formatKES(car.pricePerDay)} / day · {car.locationName}
-                </div>
-              </div>
-            </div>
+        <h1 className="checkout-title">Confirm and book</h1>
 
-            <div className="field" style={{ position: 'relative' }} ref={calRef}>
-              <label>Trip dates</label>
-              <button
-                type="button"
-                className="control"
-                style={{ width: '100%', textAlign: 'left' }}
-                onClick={() => setCalOpen((v) => !v)}
-              >
-                <CalendarIcon size={17} style={{ color: 'var(--hint)' }} />{' '}
-                <span style={{ fontWeight: 700 }}>
-                  {fmtShort(pickupDate)} → {dropoffDate ? fmtShort(dropoffDate) : 'add drop-off'}
-                </span>
-              </button>
-              {calOpen && (
-                <div className="cal-pop" style={{ top: 'calc(100% + 10px)', left: 0 }}>
-                  <DateRangeCalendar
-                    start={pickupDate}
-                    end={dropoffDate}
-                    minDate={addDays(new Date(), 1)}
-                    disabledDates={unavailable}
-                    onChange={(s, e) => {
-                      setPickupDate(s);
-                      setDropoffDate(e);
-                      if (s && e) setCalOpen(false);
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="two-col">
-              <div className="field">
-                <label>Pickup time</label>
-                <div className="control">
-                  <select value={pickupTime} onChange={(e) => setPickupTime(e.target.value)}>
-                    {TIMES.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label>Drop-off time</label>
-                <div className="control">
-                  <select value={dropoffTime} onChange={(e) => setDropoffTime(e.target.value)}>
-                    {TIMES.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {tooShort && (
-              <div className="notice" style={{ marginTop: 0, marginBottom: 18 }}>
-                <b>
-                  Minimum rental for this car is {minDays} day{minDays > 1 ? 's' : ''}.
-                </b>{' '}
-                Please pick a later drop-off date.
-              </div>
-            )}
-
-            {rangeBlocked && (
-              <div className="notice" style={{ marginTop: 0, marginBottom: 18 }}>
-                <b>Some of those dates are already booked.</b> Please choose dates around the
-                greyed-out days.
-              </div>
-            )}
-
-            {car.deliveryAvailable && (
-              <div className="field">
-                <label>
-                  Getting the car <span className="choose-hint">choose one</span>
-                </label>
-                <div className="seg">
-                  <button
-                    type="button"
-                    className={`choice-btn${!delivering ? ' selected' : ''}`}
-                    onClick={() => setHandoff('pickup')}
-                  >
-                    <span className="radio-dot" />
-                    <MapPinIcon size={16} /> Pickup
-                  </button>
-                  <button
-                    type="button"
-                    className={`choice-btn${delivering ? ' selected' : ''}`}
-                    onClick={() => setHandoff('delivery')}
-                  >
-                    <span className="radio-dot" />
-                    <CarIcon size={16} /> Delivery
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {delivering ? (
-              <>
-                <div className="field">
-                  <label>Delivery city</label>
-                  <div className="control">
-                    <select value={deliveryCity} onChange={(e) => setDeliveryCity(e.target.value)}>
-                      <option value="">Choose a city…</option>
-                      {car.deliveryCities.map((d) => (
-                        <option key={d.city} value={d.city}>
-                          {d.city} · {deliveryFeeLabel(d)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Delivery address</label>
-                  <div className="control">
-                    <MapPinIcon size={17} style={{ color: 'var(--hint)' }} />
-                    <input
-                      placeholder={pin ? 'Add a note, e.g. Gate B, blue building' : 'Street, building or landmark'}
-                      value={deliveryAddress}
-                      maxLength={500}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                    />
-                  </div>
-                  <div className="locate-row">
-                    {pin ? (
-                      <span className="locate-done">
-                        <MapPinIcon size={14} /> Using your current location
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() => setPin(null)}
-                          aria-label="Stop using my location"
-                        >
-                          <XIcon size={13} />
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={useMyLocation}
-                        disabled={locating}
-                      >
-                        {locating ? 'Finding you…' : 'Use my current location'}
-                      </button>
-                    )}
-                  </div>
-                  {locateError && <span className="field-error">{locateError}</span>}
-                </div>
-                <div className="notice" style={{ marginTop: 0, marginBottom: 18 }}>
-                  Delivered to you and collected from the same address at the end of the trip.
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="field">
-                  <label>Pickup location (set by host)</label>
-                  <div className="control readonly">
-                    <MapPinIcon size={17} style={{ color: 'var(--hint)' }} /> {car.locationName},{' '}
-                    {car.city}
-                  </div>
-                </div>
-
-                <div className="field">
-                  <div className="toggle-row" style={{ marginBottom: 14 }}>
-                    <div className="t-label">
-                      <b>Return to the same location</b>
-                      <span>Drop the car where you picked it up</span>
-                    </div>
-                    <Toggle on={sameDropoff} onChange={setSameDropoff} />
-                  </div>
-                  {!sameDropoff && (
-                    <div className="control">
-                      <select
-                        value={dropoffLocation}
-                        onChange={(e) => setDropoffLocation(e.target.value)}
-                      >
-                        <option value="">Choose a drop-off point…</option>
-                        {NAKURU_LOCATIONS.map((l) => (
-                          <option key={l.id} value={l.name}>
-                            {l.name} — {l.address}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-            {car.payOnPickupAvailable && (
-              <div className="field">
-                <label>
-                  How you pay <span className="choose-hint">choose one</span>
-                </label>
-                <div className="seg">
-                  <button
-                    type="button"
-                    className={`choice-btn${!splitPay ? ' selected' : ''}`}
-                    onClick={() => setPaymentMode('full')}
-                  >
-                    <span className="radio-dot" />
-                    <CreditCardIcon size={16} /> Pay now
-                  </button>
-                  <button
-                    type="button"
-                    className={`choice-btn${splitPay ? ' selected' : ''}`}
-                    onClick={() => setPaymentMode('pay_on_pickup')}
-                  >
-                    <span className="radio-dot" />
-                    <ClockIcon size={16} /> Pay on pickup
-                  </button>
-                </div>
-                {splitPay && (
-                  <p className="field-hint">
-                    Pay Ardena’s fee{car.deposit ? ' and the deposit' : ''}
-                    {delivering ? ' and the delivery fee' : ''} now, and the rest when you get the
-                    car. You’ll see both amounts on the next step.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {driverHire && (
-              <div className="notice driver-hire-note" style={{ marginTop: 0, marginBottom: 18 }}>
-                <UsersIcon size={16} />
-                <span>
-                  <b>{driverHire.name || 'Your Ardena driver'}</b> will drive this car, so you
-                  don’t need a driving licence for this booking.
-                </span>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label="Book without this driver"
-                  onClick={() => {
-                    clearPendingDriverHire();
-                    setDriverHire(null);
-                  }}
-                >
-                  <XIcon size={14} />
-                </button>
-              </div>
-            )}
-
-            <div className="field">
-              <label>
-                Drive type <span className="choose-hint">choose one</span>
-              </label>
-              <div className="seg">
-                {car.driveTypes.map((t) => (
-                  <button
-                    key={t}
-                    className={`choice-btn${driveType === t ? ' selected' : ''}`}
-                    onClick={() => setDriveType(t)}
-                  >
-                    <span className="radio-dot" />
-                    {t === 'self' ? (
-                      <>
-                        <SteeringIcon size={16} /> Self drive
-                      </>
-                    ) : (
-                      <>
-                        <UsersIcon size={16} /> With chauffeur
-                      </>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="field">
-              <label>
-                Check-in <span className="choose-hint">choose one</span>
-              </label>
-              <div className="seg">
-                <button
-                  className={`choice-btn${checkIn === 'self' ? ' selected' : ''}`}
-                  onClick={() => setCheckIn('self')}
-                >
-                  <span className="radio-dot" />
-                  <PhoneIcon size={16} /> Self check-in
-                </button>
-                <button
-                  className={`choice-btn${checkIn === 'assisted' ? ' selected' : ''}`}
-                  onClick={() => setCheckIn('assisted')}
-                >
-                  <span className="radio-dot" />
-                  <UsersIcon size={16} /> Assisted by host
-                </button>
-              </div>
-            </div>
-
-            <div className="field">
-              <label>
-                Protection <span className="choose-hint">choose one</span>
-              </label>
-              <div className="protect-list">
-                {PROTECTION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={opt.disabled}
-                    className={`protect-card${protection === opt.id ? ' selected' : ''}${
-                      opt.disabled ? ' disabled' : ''
-                    }`}
-                    onClick={() => !opt.disabled && setProtection(opt.id)}
-                  >
-                    <span className="radio-dot" />
-                    <span className="protect-main">
-                      <span className="protect-name">
-                        {opt.name}
-                        {opt.tag && <em className="protect-tag">{opt.tag}</em>}
-                      </span>
-                      <span className="protect-desc">{opt.desc}</span>
-                    </span>
-                    <b className="protect-price">{opt.price}</b>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Special requirements (optional)</label>
-              <div className="control">
-                <textarea
-                  placeholder="Child seat, airport pickup, extra driver…"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {idCheckWaiting && (
-              <div className="notice" style={{ borderColor: 'var(--warning, #f5a623)' }}>
-                <b>We&apos;re verifying your ID.</b> Our team is checking the documents you sent.
-                You can book as soon as it&apos;s done; we&apos;ll text and email you, usually within a
-                few hours.
-              </div>
-            )}
-
-            <div className="notice">
-              {car.minAge ? (
-                <>
-                  Drivers must be <b>{car.minAge} or older</b> for this car.{' '}
-                </>
-              ) : null}
-              {selfDrive
-                ? NTSA_LICENCE_CHECK
-                  ? 'Before you pay, we check your ID and driving licence with NTSA. It takes a couple of minutes and you only do it once.'
-                  : 'Before you pay, we check your ID and ask for your driving licence details. You only do it once.'
-                : 'We confirm your ID before your first trip. You only do it once.'}
+        <div className="co-card">
+          <div className="co-car">
+            <CarPhoto car={car} className="co-pic" />
+            <div>
+              <b>{car.name}</b>
+              <span className="co-meta">
+                {car.rating ? `★ ${car.rating.toFixed(1)} · ` : ''}
+                {formatKES(car.pricePerDay)} / day
+              </span>
             </div>
           </div>
 
-          <aside className="side-sticky">
-            <div className="form-card">
-              <div className="mini-car">
-                <CarPhoto car={car} className="pic" />
-                <div>
-                  <b>{car.name}</b>
-                  <div className="car-meta">
-                    {car.rating ? `★ ${car.rating.toFixed(1)} · ` : ''}
-                    {car.locationName}
-                  </div>
-                </div>
+          <Row
+            label="Dates"
+            value={`${datesLabel}${days ? ` · ${days} day${days === 1 ? '' : 's'}` : ''}`}
+            onChange={() => setEditing('dates')}
+            warn={
+              tooShort
+                ? `This car needs at least ${minDays} day${minDays > 1 ? 's' : ''}.`
+                : rangeBlocked
+                ? 'Some of these days are already booked.'
+                : null
+            }
+          />
+          <Row
+            label={delivering ? 'Delivery' : 'Pickup'}
+            value={handoffLabel}
+            onChange={() => setEditing('handoff')}
+            warn={!delivering && !sameDropoff && !dropoffLocation ? 'Choose where you’ll return the car.' : null}
+          />
+          <Row
+            label="Driving"
+            value={driveLabel ? `${driveLabel} · ${checkInLabel}` : 'Choose self drive or a chauffeur'}
+            onChange={() => setEditing('drive')}
+            action={driveLabel ? 'Change' : 'Choose'}
+          />
+          <Row
+            label="Protection"
+            value={`${protectionChoice?.name} · ${protectionChoice?.price}`}
+            onChange={() => setEditing('protection')}
+          />
+          {car.payOnPickupAvailable && (
+            <Row
+              label="How you pay"
+              value={splitPay ? 'Part now, the rest at pickup' : 'Pay in full now'}
+              onChange={() => setEditing('pay')}
+            />
+          )}
+          <Row
+            label="Special requests"
+            value={notes.trim() || 'None'}
+            onChange={() => setEditing('notes')}
+            action={notes.trim() ? 'Edit' : 'Add'}
+          />
+          <Row
+            label="Total price"
+            value={formatKES(pricing.total)}
+            strong
+            onChange={() => setShowBreakdown((v) => !v)}
+            action={showBreakdown ? 'Hide' : 'Details'}
+          />
+          {showBreakdown && (
+            <div className="breakdown co-breakdown">
+              <div className="row">
+                <span>
+                  {formatKES(car.pricePerDay)} × {days} day{days === 1 ? '' : 's'}
+                </span>
+                <span>{formatKES(pricing.subtotal)}</span>
               </div>
-
-              <div className="breakdown">
+              {damageWaiver && (
                 <div className="row">
-                  <span>
-                    {formatKES(car.pricePerDay)} × {days} day{days === 1 ? '' : 's'}
-                  </span>
-                  <span>{formatKES(pricing.subtotal)}</span>
+                  <span>Damage waiver</span>
+                  <span>{formatKES(pricing.waiver)}</span>
                 </div>
-                {damageWaiver && (
-                  <div className="row">
-                    <span>Damage waiver</span>
-                    <span>{formatKES(pricing.waiver)}</span>
-                  </div>
-                )}
-                {pricing.deposit > 0 && (
-                  <div className="row">
-                    <span>Refundable deposit</span>
-                    <span>{formatKES(pricing.deposit)}</span>
-                  </div>
-                )}
-                {delivering && deliveryChoice && (
-                  <div className="row">
-                    <span>Delivery &amp; collection</span>
-                    <span>{deliveryFeeLabel(deliveryChoice)}</span>
-                  </div>
-                )}
-                <div className="row total">
-                  <span>{totalLabel}</span>
-                  <span key={pricing.total} className="total-pop">
-                    {formatKES(pricing.total)}
-                  </span>
+              )}
+              {pricing.deposit > 0 && (
+                <div className="row">
+                  <span>Refundable deposit</span>
+                  <span>{formatKES(pricing.deposit)}</span>
                 </div>
-                {pricing.deposit > 0 && (
-                  <p className="breakdown-note">
-                    Includes a {formatKES(pricing.deposit)} deposit, refunded to you after the trip.
-                  </p>
-                )}
-                {splitPay && (
-                  <p className="breakdown-note">
-                    Pay on pickup: part now, the rest when you get the car. Exact amounts on the
-                    next step.
-                  </p>
-                )}
+              )}
+              {delivering && deliveryChoice && (
+                <div className="row">
+                  <span>Delivery &amp; collection</span>
+                  <span>{deliveryFeeLabel(deliveryChoice)}</span>
+                </div>
+              )}
+              <div className="row total">
+                <span>{totalLabel}</span>
+                <span>{formatKES(pricing.total)}</span>
               </div>
-
-              <button
-                className="btn-primary btn-block cta-desktop-only"
-                style={{ marginTop: 22 }}
-                disabled={!canContinue}
-                onClick={tryContinue}
-              >
-                Continue to payment
-              </button>
-              {!canContinue && (
-                <p className="missing-hint">
-                  Still needed: <b>{missing.join(' · ')}</b>
-                </p>
+              {pricing.deposit > 0 && (
+                <p className="breakdown-note">The deposit is refunded to you after the trip.</p>
+              )}
+              {splitPay && (
+                <p className="breakdown-note">Exact amounts for now and at pickup are on the next step.</p>
               )}
             </div>
-          </aside>
+          )}
         </div>
+
+        {driverHire && (
+          <div className="co-note">
+            <UsersIcon size={16} />
+            <span>
+              <b>{driverHire.name || 'Your Ardena driver'}</b> will drive this car, so you don’t need a
+              driving licence for this booking.
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Book without this driver"
+              onClick={() => {
+                clearPendingDriverHire();
+                setDriverHire(null);
+              }}
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
+        )}
+
+        {idCheckWaiting && (
+          <div className="co-note">
+            <span>
+              <b>We&apos;re verifying your ID.</b> You can book as soon as it&apos;s done; we&apos;ll text
+              and email you, usually within a few hours.
+            </span>
+          </div>
+        )}
+
+        <p className="co-fine">
+          {car.minAge ? <>Drivers must be {car.minAge} or older. </> : null}
+          {selfDrive
+            ? NTSA_LICENCE_CHECK
+              ? 'Before you pay, we check your ID and driving licence with NTSA. You only do it once.'
+              : 'Before you pay, we check your ID and ask for your driving licence details. You only do it once.'
+            : 'We confirm your ID before your first trip. You only do it once.'}
+        </p>
+
+        <button
+          className="btn-primary btn-block cta-desktop-only co-cta"
+          disabled={!canContinue}
+          onClick={tryContinue}
+        >
+          Continue to payment
+        </button>
+        {!canContinue && (
+          <p className="missing-hint">
+            Still needed: <b>{missing.join(' · ')}</b>
+          </p>
+        )}
       </div>
+
+      {/* ---------- editors, one per row ---------- */}
+      <Dialog open={editing === 'dates'} onClose={close} title="Trip dates">
+        <div className="co-cal">
+          <DateRangeCalendar
+            start={pickupDate}
+            end={dropoffDate}
+            minDate={addDays(new Date(), 1)}
+            disabledDates={unavailable}
+            onChange={(st, en) => {
+              setPickupDate(st);
+              setDropoffDate(en);
+            }}
+          />
+        </div>
+        <div className="two-col">
+          <div className="field">
+            <label>Pickup time</label>
+            <div className="control">
+              <select value={pickupTime} onChange={(e) => setPickupTime(e.target.value)}>
+                {TIMES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label>Return time</label>
+            <div className="control">
+              <select value={dropoffTime} onChange={(e) => setDropoffTime(e.target.value)}>
+                {TIMES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+        {(tooShort || rangeBlocked) && (
+          <p className="co-warn">
+            {tooShort
+              ? `This car needs at least ${minDays} day${minDays > 1 ? 's' : ''}. Pick a later return date.`
+              : 'Some of those days are already booked. Choose dates around the greyed-out ones.'}
+          </p>
+        )}
+        <button className="btn-dark btn-block" onClick={close} disabled={!dropoffDate}>
+          Done
+        </button>
+      </Dialog>
+
+      <Dialog open={editing === 'handoff'} onClose={close} title="Getting the car">
+        {car.deliveryAvailable && (
+          <div className="seg co-seg">
+            <button type="button" className={`choice-btn${!delivering ? ' selected' : ''}`} onClick={() => setHandoff('pickup')}>
+              <MapPinIcon size={16} /> Pickup
+            </button>
+            <button type="button" className={`choice-btn${delivering ? ' selected' : ''}`} onClick={() => setHandoff('delivery')}>
+              <CarIcon size={16} /> Delivery
+            </button>
+          </div>
+        )}
+        {delivering ? (
+          <>
+            <div className="field">
+              <label>Delivery city</label>
+              <div className="control">
+                <select value={deliveryCity} onChange={(e) => setDeliveryCity(e.target.value)}>
+                  <option value="">Choose a city…</option>
+                  {car.deliveryCities.map((d) => (
+                    <option key={d.city} value={d.city}>
+                      {d.city} · {deliveryFeeLabel(d)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="field">
+              <label>Delivery address</label>
+              <div className="control">
+                <MapPinIcon size={17} style={{ color: 'var(--hint)' }} />
+                <input
+                  placeholder={pin ? 'Add a note, e.g. Gate B, blue building' : 'Street, building or landmark'}
+                  value={deliveryAddress}
+                  maxLength={500}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                />
+              </div>
+              <div className="locate-row">
+                {pin ? (
+                  <span className="locate-done">
+                    <MapPinIcon size={14} /> Using your current location
+                    <button type="button" className="link" onClick={() => setPin(null)} aria-label="Stop using my location">
+                      <XIcon size={13} />
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" className="link" onClick={useMyLocation} disabled={locating}>
+                    {locating ? 'Finding you…' : 'Use my current location'}
+                  </button>
+                )}
+              </div>
+              {locateError && <span className="field-error">{locateError}</span>}
+            </div>
+            <p className="co-fine left">Delivered to you and collected from the same address at the end of the trip.</p>
+          </>
+        ) : (
+          <>
+            <div className="co-static">
+              <MapPinIcon size={17} />
+              <span>
+                <b>Pickup at the host&apos;s spot</b>
+                {car.locationName}, {car.city}
+              </span>
+            </div>
+            <div className="toggle-row">
+              <div className="t-label">
+                <b>Return to the same place</b>
+                <span>Drop the car where you picked it up</span>
+              </div>
+              <Toggle on={sameDropoff} onChange={setSameDropoff} />
+            </div>
+            {!sameDropoff && (
+              <div className="field">
+                <div className="control">
+                  <select value={dropoffLocation} onChange={(e) => setDropoffLocation(e.target.value)}>
+                    <option value="">Choose a drop-off point…</option>
+                    {NAKURU_LOCATIONS.map((l) => (
+                      <option key={l.id} value={l.name}>
+                        {l.name} — {l.address}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        <button className="btn-dark btn-block" onClick={close}>
+          Done
+        </button>
+      </Dialog>
+
+      <Dialog open={editing === 'drive'} onClose={close} title="Driving">
+        <div className="field">
+          <label>Who drives</label>
+          <div className="seg co-seg">
+            {car.driveTypes.map((t) => (
+              <button key={t} type="button" className={`choice-btn${driveType === t ? ' selected' : ''}`} onClick={() => setDriveType(t)}>
+                {t === 'self' ? (
+                  <>
+                    <SteeringIcon size={16} /> Self drive
+                  </>
+                ) : (
+                  <>
+                    <UsersIcon size={16} /> With chauffeur
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <label>Check-in</label>
+          <div className="seg co-seg">
+            <button type="button" className={`choice-btn${checkIn === 'self' ? ' selected' : ''}`} onClick={() => setCheckIn('self')}>
+              <PhoneIcon size={16} /> Self check-in
+            </button>
+            <button type="button" className={`choice-btn${checkIn === 'assisted' ? ' selected' : ''}`} onClick={() => setCheckIn('assisted')}>
+              <UsersIcon size={16} /> Assisted by host
+            </button>
+          </div>
+        </div>
+        <button className="btn-dark btn-block" onClick={close} disabled={!driveType}>
+          Done
+        </button>
+      </Dialog>
+
+      <Dialog open={editing === 'protection'} onClose={close} title="Protection">
+        <div className="protect-list">
+          {PROTECTION_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={opt.disabled}
+              className={`protect-card${protection === opt.id ? ' selected' : ''}${opt.disabled ? ' disabled' : ''}`}
+              onClick={() => !opt.disabled && setProtection(opt.id)}
+            >
+              <span className="radio-dot" />
+              <span className="protect-main">
+                <span className="protect-name">
+                  {opt.name}
+                  {opt.tag && <em className="protect-tag">{opt.tag}</em>}
+                </span>
+                <span className="protect-desc">{opt.desc}</span>
+              </span>
+              <b className="protect-price">{opt.price}</b>
+            </button>
+          ))}
+        </div>
+        <button className="btn-dark btn-block" onClick={close} style={{ marginTop: 18 }}>
+          Done
+        </button>
+      </Dialog>
+
+      <Dialog open={editing === 'pay'} onClose={close} title="How you pay">
+        <div className="seg co-seg">
+          <button type="button" className={`choice-btn${!splitPay ? ' selected' : ''}`} onClick={() => setPaymentMode('full')}>
+            <CreditCardIcon size={16} /> Pay now
+          </button>
+          <button type="button" className={`choice-btn${splitPay ? ' selected' : ''}`} onClick={() => setPaymentMode('pay_on_pickup')}>
+            <ClockIcon size={16} /> Pay on pickup
+          </button>
+        </div>
+        {splitPay && (
+          <p className="co-fine left">
+            Pay Ardena’s fee{car.deposit ? ' and the deposit' : ''}
+            {delivering ? ' and the delivery fee' : ''} now, and the rest when you get the car.
+          </p>
+        )}
+        <button className="btn-dark btn-block" onClick={close}>
+          Done
+        </button>
+      </Dialog>
+
+      <Dialog open={editing === 'notes'} onClose={close} title="Special requests">
+        <div className="field">
+          <div className="control">
+            <textarea
+              placeholder="Child seat, airport pickup, extra driver…"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              autoFocus
+            />
+          </div>
+        </div>
+        <button className="btn-dark btn-block" onClick={close}>
+          Done
+        </button>
+      </Dialog>
 
       <StickyActionBar
         info={
@@ -832,6 +792,22 @@ function BookingForm({ car }) {
           </button>
         </div>
       </Dialog>
+    </div>
+  );
+}
+
+/** One line of the summary: label, value, and a small grey button. */
+function Row({ label, value, onChange, action = 'Change', warn, strong }) {
+  return (
+    <div className="co-row">
+      <div className="co-row-text">
+        <span className="co-label">{label}</span>
+        <span className={`co-value${strong ? ' strong' : ''}`}>{value}</span>
+        {warn && <span className="co-row-warn">{warn}</span>}
+      </div>
+      <button type="button" className="co-change" onClick={onChange}>
+        {action}
+      </button>
     </div>
   );
 }
