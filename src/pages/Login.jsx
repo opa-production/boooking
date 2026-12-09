@@ -353,37 +353,39 @@ function PhoneAuth({ onDone }) {
     <form onSubmit={sendCode} noValidate>
       <div className="field">
         <label htmlFor="ph-number">Mobile number</label>
-        <div className={`phone-row${error ? ' err' : ''}`}>
-          <div className="control phone-country">
-            <select
-              aria-label="Country code"
-              value={country.iso}
-              onChange={(e) => {
-                setCountry(COUNTRIES.find((c) => c.iso === e.target.value) || COUNTRIES[0]);
-                setError('');
-              }}
-            >
-              {COUNTRIES.map((c) => (
-                <option key={c.iso} value={c.iso}>
-                  {c.iso} +{c.dial}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={`control phone-number${error ? ' err' : ''}`}>
-            <input
-              id="ph-number"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              placeholder={country.iso === 'KE' ? '712 345 678' : 'Mobile number'}
-              value={number}
-              onChange={(e) => {
-                setNumber(e.target.value);
-                setError('');
-              }}
-            />
-          </div>
+        {/* One field: the country code sits inside it, so the whole number shows */}
+        <div className={`control phone-one${error ? ' err' : ''}`}>
+          <select
+            className="phone-cc"
+            aria-label="Country code"
+            value={country.iso}
+            onChange={(e) => {
+              setCountry(COUNTRIES.find((c) => c.iso === e.target.value) || COUNTRIES[0]);
+              setError('');
+            }}
+          >
+            {COUNTRIES.map((c) => (
+              <option key={c.iso} value={c.iso}>
+                +{c.dial} {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="phone-cc-label" aria-hidden="true">
+            +{country.dial}
+          </span>
+          <span className="phone-sep" aria-hidden="true" />
+          <input
+            id="ph-number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            placeholder={country.iso === 'KE' ? '712 345 678' : 'Mobile number'}
+            value={number}
+            onChange={(e) => {
+              setNumber(e.target.value);
+              setError('');
+            }}
+          />
         </div>
       </div>
       <FormError>{error}</FormError>
@@ -590,25 +592,7 @@ function AuthPage({ mode }) {
             : 'Log in to book, pay and manage your trips.'}
         </p>
         <div className="form-card auth-card">
-          <div className="auth-tabs" role="tablist" aria-label="Sign-in method">
-            <button
-              role="tab"
-              aria-selected={method === 'phone'}
-              className={method === 'phone' ? 'active' : ''}
-              onClick={() => setMethod('phone')}
-            >
-              <PhoneIcon size={16} /> Phone
-            </button>
-            <button
-              role="tab"
-              aria-selected={method === 'email'}
-              className={method === 'email' ? 'active' : ''}
-              onClick={() => setMethod('email')}
-            >
-              <MailIcon size={16} /> Email
-            </button>
-          </div>
-
+          {/* Phone first; Google and email are separate ways in, listed below */}
           {method === 'phone' ? (
             <PhoneAuth onDone={goNext} />
           ) : signup ? (
@@ -618,7 +602,18 @@ function AuthPage({ mode }) {
           )}
 
           <div className="auth-divider">or</div>
-          <GoogleButton onSignedIn={goNext} onError={setError} />
+          <div className="auth-alt">
+            <GoogleButton onSignedIn={goNext} onError={setError} />
+            {method === 'phone' ? (
+              <button type="button" className="auth-alt-btn" onClick={() => setMethod('email')}>
+                <MailIcon size={18} /> Continue with email
+              </button>
+            ) : (
+              <button type="button" className="auth-alt-btn" onClick={() => setMethod('phone')}>
+                <PhoneIcon size={18} /> Continue with phone
+              </button>
+            )}
+          </div>
           <FormError>{error}</FormError>
           <div className="auth-links stack">
             {signup ? (

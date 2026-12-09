@@ -5,7 +5,16 @@ import { Avatar } from '../components.jsx';
 import * as api from '../api.js';
 import { useToast } from '../toast.jsx';
 import { bookingChecklist, idVerified } from '../readiness.js';
-import { CheckIcon, ShieldIcon, IdCardIcon, ChevronRightIcon } from '../icons.jsx';
+import {
+  CheckIcon,
+  ShieldIcon,
+  IdCardIcon,
+  ChevronRightIcon,
+  BellIcon,
+  CreditCardIcon,
+  SteeringIcon,
+  LogOutIcon,
+} from '../icons.jsx';
 
 // Lower-case, like the app sends them.
 const GENDERS = [
@@ -392,9 +401,43 @@ export function Profile() {
               </p>
             </div>
             <VerificationCard />
+            <AccountLinks />
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** What used to sit in the top bar's account menu, now that the menu is gone. */
+function AccountLinks() {
+  const { signOut } = useApp();
+  const navigate = useNavigate();
+  const links = [
+    { to: '/notifications', label: 'Notifications', Icon: BellIcon },
+    { to: '/payments', label: 'Payments', Icon: CreditCardIcon },
+    { to: '/drive', label: 'Drive with Ardena', Icon: SteeringIcon },
+  ];
+  return (
+    <div className="account-links">
+      {links.map(({ to, label, Icon }) => (
+        <button key={to} type="button" className="account-link" onClick={() => navigate(to)}>
+          <Icon size={18} />
+          <span>{label}</span>
+          <ChevronRightIcon size={16} />
+        </button>
+      ))}
+      <button
+        type="button"
+        className="account-link danger"
+        onClick={() => {
+          signOut();
+          navigate('/');
+        }}
+      >
+        <LogOutIcon size={18} />
+        <span>Log out</span>
+      </button>
     </div>
   );
 }

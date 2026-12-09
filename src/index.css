@@ -7720,3 +7720,788 @@ textarea:focus-visible {
     bottom: calc(86px + env(safe-area-inset-bottom));
   }
 }
+
+/* ============================================================
+   Clean top (Dec 2026): no top bar. Navigation is the floating
+   tab bar on every screen size; pages start right at the top.
+   ============================================================ */
+
+.page {
+  padding-top: calc(24px + env(safe-area-inset-top));
+}
+
+/* Tab bar on desktop too (it was phones only), centred like a dock. */
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-pill);
+  background: rgba(24, 26, 31, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: tabbar-in 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.tabbar .tab {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.62);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.tabbar .tab:hover {
+  color: #ffffff;
+}
+
+.tabbar .tab.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+body:has(.tabbar) .page {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+body:has(.tabbar) .toast-stack {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+/* Cars | Chauffeurs: now part of the page, under the search bar */
+.mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin: 14px 0 0;
+  border-radius: var(--r-pill);
+  background: var(--well-tint);
+  box-shadow: var(--inset-ring);
+}
+
+.mode-switch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.mode-switch a svg {
+  display: inline-block;
+}
+
+.mode-switch a.active {
+  background: var(--ink-inv);
+  color: var(--on-ink);
+}
+
+.page .container > .mode-switch {
+  margin: 0 0 18px;
+}
+
+/* ---------- the simple search bar ---------- */
+.hero {
+  padding-top: 0;
+}
+
+.searchbar-wrap.simple {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.simple-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 6px 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid rgba(22, 24, 29, 0.1);
+  box-shadow: 0 6px 20px rgba(16, 24, 40, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.simple-search:focus-within {
+  border-color: rgba(22, 24, 29, 0.3);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
+}
+
+.simple-search-icon {
+  color: var(--hint);
+  flex-shrink: 0;
+}
+
+.simple-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+}
+
+.simple-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.simple-search input::placeholder {
+  color: var(--hint);
+  font-weight: 500;
+}
+
+.simple-search-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--hint);
+  background: var(--well-tint);
+  flex-shrink: 0;
+}
+
+.simple-search-filter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ink-inv);
+  color: var(--on-ink);
+  flex-shrink: 0;
+}
+
+.simple-search-filter .filter-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+}
+
+.searchbar-wrap.simple .dd-pop {
+  left: 0;
+  right: 0;
+  width: auto;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.hero:has(.searchbar-wrap.simple) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero:has(.searchbar-wrap.simple) .searchbar-wrap.simple {
+  width: 100%;
+}
+
+/* ---------- floating glass back arrow ---------- */
+.back-fab {
+  position: fixed;
+  left: 16px;
+  top: calc(16px + env(safe-area-inset-top));
+  z-index: 70;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.14);
+}
+
+.back-fab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.back-fab:active {
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.14);
+}
+
+/* Pages with a floating back arrow: leave room for it beside the first line
+   instead of a whole row above the content. */
+@media (max-width: 900px) {
+  .back-fab {
+    position: fixed;
+    margin: 0;
+  }
+
+  .page:has(> .container > .back-fab) > .container > :nth-child(2) {
+    padding-left: 54px;
+    min-height: 44px;
+  }
+}
+
+/* glass round buttons laid over a photo */
+.glass-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.14);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.glass-btn:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.glass-btn:active {
+  transform: scale(0.94);
+}
+
+.glass-btn.liked {
+  color: #e5484d;
+}
+
+/* Car page: arrow on the photo's top left, like and share on its top right */
+.hero-gallery .back-fab {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+}
+
+.photo-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+}
+
+/* Phones: the photo runs to the top and side edges of the screen */
+@media (max-width: 600px) {
+  .page:has(.hero-gallery) {
+    padding-top: 0;
+  }
+
+  .hero-gallery {
+    margin: 0 -18px;
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+  }
+
+  .hero-gallery .g-main {
+    aspect-ratio: 1 / 1;
+  }
+
+  .hero-gallery .back-fab,
+  .photo-actions {
+    top: calc(14px + env(safe-area-inset-top));
+  }
+
+  .hero-gallery .back-fab {
+    left: 14px;
+  }
+
+  .photo-actions {
+    right: 14px;
+  }
+
+  .page:has(.hero-gallery) .details-layout {
+    margin-top: 20px !important;
+  }
+}
+
+/* ---------- fuel estimate ---------- */
+.fuel-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.fuel-card:hover {
+  border-color: rgba(22, 24, 29, 0.28);
+}
+
+.fuel-card:active {
+  transform: scale(0.99);
+}
+
+.fuel-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--chip-tint);
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.fuel-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fuel-card-text b {
+  font-size: var(--fs-md);
+}
+
+.fuel-card-text span {
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+
+.fuel-card-action {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.fuel-sub {
+  margin: -6px 0 6px;
+  color: var(--hint);
+  font-size: var(--fs-sm);
+}
+
+.fuel-ring {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 10px auto 4px;
+}
+
+.fuel-ring svg circle {
+  transition: stroke-dasharray 0.35s ease, stroke-dashoffset 0.35s ease;
+}
+
+.fuel-ring-center {
+  position: absolute;
+  inset: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.fuel-ring-label {
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--hint);
+}
+
+.fuel-ring-center b {
+  font-size: var(--fs-lg);
+  margin-top: 4px;
+}
+
+.fuel-ring-high {
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.fuel-ring-empty {
+  color: var(--hint);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.fuel-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+
+.fuel-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fuel-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.fuel-legend b {
+  color: var(--text);
+}
+
+.fuel-total {
+  margin-top: 4px;
+  text-align: center;
+  color: var(--hint);
+  font-size: var(--fs-sm);
+}
+
+.fuel-block {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-wrap {
+  position: relative;
+}
+
+.route-box {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  padding: 4px 8px 4px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+}
+
+.route-box:focus-within {
+  border-color: rgba(22, 24, 29, 0.42);
+}
+
+.route-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0;
+}
+
+.route-rail .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.route-rail .dot.hollow {
+  background: transparent;
+  border: 2px solid var(--text);
+}
+
+.route-rail .line {
+  flex: 1;
+  width: 2px;
+  margin: 4px 0;
+  background: var(--divider-strong);
+}
+
+.route-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.route-input {
+  height: 46px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+}
+
+.route-input::placeholder {
+  color: var(--hint);
+  font-weight: 500;
+}
+
+.route-sep {
+  height: 1px;
+  background: var(--divider);
+}
+
+.route-swap {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--hint);
+}
+
+.route-swap:hover {
+  background: var(--hover-tint);
+}
+
+.route-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.route-results button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+
+.route-results button:hover {
+  background: var(--hover-tint);
+}
+
+.route-results span {
+  color: var(--hint);
+  font-size: var(--fs-sm);
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--well-tint);
+}
+
+.segmented button {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.segmented button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.12);
+}
+
+.fuel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fuel-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.fuel-row-label {
+  color: var(--text-soft);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--input-border);
+  color: var(--text);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+}
+
+.stepper b {
+  min-width: 78px;
+  text-align: center;
+  font-size: var(--fs-sm);
+}
+
+.fuel-note-toggle {
+  display: block;
+  margin: 18px auto 0;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.fuel-note {
+  margin-top: 8px;
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* ---------- sign in: one phone field, other ways listed below ---------- */
+.field .control.phone-one {
+  position: relative;
+  padding: 0 16px;
+  height: 54px;
+  gap: 0;
+  border-radius: var(--r-pill);
+}
+
+.phone-one .phone-cc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 78px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.phone-one .phone-cc-label {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.phone-one .phone-cc-label::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 3px 7px;
+  border-right: 1.6px solid var(--hint);
+  border-bottom: 1.6px solid var(--hint);
+  transform: rotate(45deg);
+}
+
+.phone-one .phone-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 12px;
+  background: var(--divider-strong);
+  flex-shrink: 0;
+}
+
+.phone-one input {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+}
+
+.auth-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.auth-alt-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  border-radius: var(--r-pill);
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #3c4043;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.auth-alt-btn:hover {
+  background: #f8f9fa;
+}
+
+/* the profile's account links (were in the top bar's menu) */
+.account-links {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+}
+
+.account-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+}
+
+.account-link span {
+  flex: 1;
+}
+
+.account-link:hover {
+  background: var(--hover-tint);
+}
+
+.account-link + .account-link {
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+}
+
+.account-link.danger {
+  color: var(--error);
+}
+
+.promo-card {
+  border-radius: var(--r-lg);
+}

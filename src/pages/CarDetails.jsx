@@ -13,6 +13,7 @@ import {
 } from '../cars.js';
 import { fmtShort } from '../Calendar.jsx';
 import { CarPhoto, BackButton, StickyActionBar } from '../components.jsx';
+import { FuelEstimateCard } from '../FuelEstimate.jsx';
 import { useApp } from '../store.jsx';
 import { useToast } from '../toast.jsx';
 import { useScrollLock } from '../useScrollLock.js';
@@ -500,9 +501,21 @@ export default function CarDetails() {
   return (
     <div className="page">
       <div className="container">
-        <BackButton to="/" />
-
-        <div className="gallery5">
+        <div className="gallery5 hero-gallery">
+          <BackButton to="/" />
+          <div className="photo-actions">
+            <button
+              className={`glass-btn${wished ? ' liked' : ''}`}
+              onClick={like}
+              aria-label={wished ? 'Unlike this car' : 'Like this car'}
+              title={wished ? 'Liked' : 'Like'}
+            >
+              <HeartIcon filled={wished} size={19} />
+            </button>
+            <button className="glass-btn" onClick={share} aria-label="Share this car" title={copied ? 'Link copied' : 'Share'}>
+              {copied ? <CheckIcon size={19} /> : <ShareIcon size={19} />}
+            </button>
+          </div>
           <CarPhoto car={car} index={0} className="g-cell g-main" onClick={() => openLightbox(0)} />
           <CarPhoto car={car} index={1} className="g-cell" onClick={() => openLightbox(1)} />
           <CarPhoto car={car} index={2} className="g-cell" onClick={() => openLightbox(2)} />
@@ -530,26 +543,6 @@ export default function CarDetails() {
               <h1 className="page-title" style={{ marginBottom: 2 }}>
                 {car.name}
               </h1>
-              <div className="title-actions">
-                <button
-                  className={`pill-action${wished ? ' liked' : ''}`}
-                  onClick={like}
-                  aria-label="Like this car"
-                >
-                  <HeartIcon filled={wished} size={16} /> {wished ? 'Liked' : 'Like'}
-                </button>
-                <button className="pill-action" onClick={share} aria-label="Share this car">
-                  {copied ? (
-                    <>
-                      <CheckIcon size={16} /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <ShareIcon size={16} /> Share
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
             <div className="rating-line">
               <StarIcon size={15} /> {ratingLabel(car)} · {reviewCount} review
@@ -572,6 +565,8 @@ export default function CarDetails() {
             {car.description && (
               <p className="dashed-card car-desc">{car.description}</p>
             )}
+
+            <FuelEstimateCard car={car} />
 
             <div className="section">
               <h2>Specs</h2>

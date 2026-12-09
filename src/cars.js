@@ -24,6 +24,8 @@ export function mapCar(c) {
     year: c.year,
     transmission: cap(c.transmission),
     fuel: cap(c.fuel_type),
+    engineCc: c.engine_cc ?? null,
+    engineCcSource: c.engine_cc_source ?? null,
     seats: c.seats,
     pricePerDay: c.daily_rate,
     rating: c.rating ?? null,

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as api from '../api.js';
 import { formatKES } from '../data.js';
 import { mapBooking } from '../cars.js';
-import { BackButton, EmptyState } from '../components.jsx';
+import { BackButton, EmptyState, ModeSwitch } from '../components.jsx';
 import { useToast } from '../toast.jsx';
 import PinMap from '../PinMap.jsx';
 import {
@@ -200,6 +200,7 @@ export function FindDrivers() {
   return (
     <div className="page">
       <div className="container">
+        <ModeSwitch />
         <h1 className="page-title">Hire a driver</h1>
         <p className="page-sub">Verified Ardena chauffeurs, for your own car or an Ardena car.</p>
 

@@ -1,36 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './store.jsx';
 import { formatKES } from './data.js';
 import { deliveryBadge } from './cars.js';
-import logomarkUrl from './assets/logomark.svg';
 import blueMarkUrl from './assets/blue.png';
 import emptyVideo from './assets/empty.webm';
 import {
   UserIcon,
   SuitcaseIcon,
-  LogOutIcon,
   CheckIcon,
-  ChevronDownIcon,
   HeartIcon,
   HeartOutlineIcon,
   ChatIcon,
-  CreditCardIcon,
-  BellIcon,
   CarIcon,
   ArrowLeftIcon,
-  MailIcon,
-  PhoneIcon,
-  MapPinIcon,
-  XBrandIcon,
-  InstagramIcon,
-  TikTokIcon,
-  LinkedInIcon,
-  WhatsAppIcon,
-  SunIcon,
-  MoonIcon,
   XIcon,
-  SteeringIcon,
   UsersIcon,
   ClockIcon,
   SearchIcon,
@@ -251,88 +235,6 @@ export function Toggle({ on, onChange }) {
   );
 }
 
-function AccountMenu() {
-  const { user, authPending, signOut } = useApp();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const onClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
-  }, []);
-
-  if (!user) {
-    // A returning session is still hydrating — reserve the space but don't flash
-    // "Log in" before we know whether they're signed in.
-    if (authPending) return <span className="account-placeholder" aria-hidden="true" />;
-    return (
-      <Link to="/login" className="btn-primary" style={{ padding: '11px 24px' }}>
-        Log in
-      </Link>
-    );
-  }
-
-  const go = (path) => {
-    setOpen(false);
-    navigate(path);
-  };
-
-  return (
-    <div className="account-wrap" ref={ref}>
-      <button className="account-btn" onClick={() => setOpen((v) => !v)}>
-        <Avatar user={user} />
-        <span className="account-name">{user.firstName}</span>
-        <ChevronDownIcon size={15} style={{ color: 'var(--hint)' }} />
-      </button>
-      {open && (
-        <div className="account-menu">
-          <div className="who">
-            <b>{user.fullName || 'Your account'}</b>
-            <span>{user.email || user.phone}</span>
-          </div>
-          <button className="menu-item" onClick={() => go('/profile')}>
-            <UserIcon size={17} /> Profile
-          </button>
-          <button className="menu-item" onClick={() => go('/trips')}>
-            <SuitcaseIcon size={17} /> My trips
-          </button>
-          <button className="menu-item" onClick={() => go('/chauffeurs')}>
-            <UsersIcon size={17} /> Hire a driver
-          </button>
-          <button className="menu-item" onClick={() => go('/drive')}>
-            <SteeringIcon size={17} /> Drive with Ardena
-          </button>
-          <button className="menu-item" onClick={() => go('/messages')}>
-            <ChatIcon size={17} /> Messages
-          </button>
-          <button className="menu-item" onClick={() => go('/notifications')}>
-            <BellIcon size={17} /> Notifications
-          </button>
-          <button className="menu-item" onClick={() => go('/wishlist')}>
-            <HeartOutlineIcon size={17} /> Wishlist
-          </button>
-          <button className="menu-item" onClick={() => go('/payments')}>
-            <CreditCardIcon size={17} /> Payment methods
-          </button>
-          <button
-            className="menu-item danger"
-            onClick={() => {
-              setOpen(false);
-              signOut();
-              navigate('/');
-            }}
-          >
-            <LogOutIcon size={17} /> Log out
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 
 const APP_BANNER_KEY = 'ardena.appBannerDismissed';
@@ -343,6 +245,7 @@ const APP_BANNER_KEY = 'ardena.appBannerDismissed';
 export function AppBanner() {
   // null until we know we're on a phone and the user hasn't dismissed it.
   const [platform, setPlatform] = useState(null);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     let stored;
@@ -357,7 +260,8 @@ export function AppBanner() {
     else if (/iphone|ipad|ipod/i.test(ua)) setPlatform('ios');
   }, []);
 
-  if (!platform) return null;
+  // Home only: other pages start right at the top (car photos run edge to edge).
+  if (!platform || pathname !== '/') return null;
 
   // Android: open the app if it's installed (App Links), else land on Play.
   const androidHref =
@@ -396,7 +300,7 @@ export function AppBanner() {
 }
 
 /** Cars / Chauffeurs switch, shown in the header on phones only. */
-function ModeSwitch() {
+export function ModeSwitch() {
   const { pathname } = useLocation();
   const chauffeurs = pathname.startsWith('/chauffeurs') || pathname.startsWith('/driver-hires');
   // Only where it's a real choice: browsing cars or browsing drivers.
@@ -418,46 +322,11 @@ function ModeSwitch() {
   );
 }
 
-export function Header() {
-  // Flat at the top of the page; the shadow only appears once you scroll.
-  const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  return (
-    <header className={`header${scrolled ? ' scrolled' : ''}`}>
-      <div className="header-inner">
-        <Link to="/" className="logo" aria-label="Ardena">
-          <img src={logomarkUrl} alt="Ardena" className="logo-mark-img" />
-        </Link>
-        {/* Phones hide the nav links, so cars and chauffeurs get a switch up top. */}
-        <ModeSwitch />
-        <nav className="header-nav">
-          <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Browse cars
-          </NavLink>
-          <NavLink to="/trips" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            My trips
-          </NavLink>
-          <NavLink to="/chauffeurs" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
-            Hire a driver
-          </NavLink>
-          <AccountMenu />
-        </nav>
-      </div>
-    </header>
-  );
-}
-
-// Routes that show the floating tab bar on phones and tablets. Screens with
+// Routes that show the floating tab bar (every screen size; there is no top bar). Screens with
 // their own bottom bar (car page, checkout, chat) or a single task (sign-in)
 // leave it out so nothing stacks at the bottom.
-const TABBAR_ROUTES = [/^\/$/, /^\/chauffeurs$/, /^\/wishlist$/, /^\/trips$/, /^\/profile$/, /^\/notifications$/, /^\/payments$/];
+const TABBAR_ROUTES = [/^\/$/, /^\/chauffeurs$/, /^\/drive$/, /^\/wishlist$/, /^\/trips$/, /^\/profile$/, /^\/notifications$/, /^\/payments$/];
 
 /** Floating dark glass pill of icons (phones and tablets), the same tabs as the app. */
 export function TabBar() {

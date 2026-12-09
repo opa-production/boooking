@@ -369,3 +369,23 @@ export const SearchIcon = (p) => (
     <path d="M20 20l-3.5-3.5" />
   </I>
 );
+
+export const MinusIcon = (p) => (
+  <I {...p}>
+    <path d="M5 12h14" />
+  </I>
+);
+
+export const SwapIcon = (p) => (
+  <I {...p}>
+    <path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4" />
+  </I>
+);
+
+export const SlidersIcon = (p) => (
+  <I {...p}>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </I>
+);

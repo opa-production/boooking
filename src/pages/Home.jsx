@@ -1,11 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CITIES, MIN_RENTAL_DAYS, addDays } from '../data.js';
+import { CITIES } from '../data.js';
 import { useCars } from '../cars.js';
 import { listCars } from '../api.js';
-import { CarCard, CarCardSkeleton, EmptyState } from '../components.jsx';
-import { DateRangeCalendar, fmtShort } from '../Calendar.jsx';
-import { CheckIcon, MapPinIcon, XIcon, UsersIcon, SteeringIcon, ChevronRightIcon } from '../icons.jsx';
+import { CarCard, CarCardSkeleton, EmptyState, ModeSwitch } from '../components.jsx';
+import {
+  CheckIcon,
+  MapPinIcon,
+  XIcon,
+  UsersIcon,
+  SteeringIcon,
+  ChevronRightIcon,
+  SearchIcon,
+  SlidersIcon,
+} from '../icons.jsx';
 import { useScrollLock } from '../useScrollLock.js';
 
 /** Mirrors the GET /cars filter surface (min_price/max_price, body_type,
@@ -341,9 +349,7 @@ function ShelfSkeleton() {
 export default function Home() {
   const { cars: allCars, loading, error } = useCars();
   const [city, setCity] = useState('All cities');
-  const [pickup, setPickup] = useState(addDays(new Date(), 1));
-  const [dropoff, setDropoff] = useState(addDays(new Date(), 1 + MIN_RENTAL_DAYS));
-  const [calOpen, setCalOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [cityOpen, setCityOpen] = useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -351,10 +357,7 @@ export default function Home() {
 
   useEffect(() => {
     const onClick = (e) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
-        setCalOpen(false);
-        setCityOpen(false);
-      }
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setCityOpen(false);
     };
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
@@ -395,10 +398,20 @@ export default function Home() {
     [allCars, cityCars, filters.delivery, deliversHere]
   );
 
+  // The search box matches a car's name, type or area as you type.
+  const q = query.trim().toLowerCase();
   const cars = useMemo(
-    () => placeCars.filter((c) => matchesFilters(c, filters, deliversHere)),
-    [placeCars, filters, deliversHere]
+    () =>
+      placeCars.filter(
+        (c) =>
+          matchesFilters(c, filters, deliversHere) &&
+          (!q || [c.name, c.type, c.city, c.locationName].some((v) => String(v || '').toLowerCase().includes(q)))
+      ),
+    [placeCars, filters, deliversHere, q]
   );
+
+  // Towns to suggest under the box: all of them, narrowed by what's typed.
+  const citySuggestions = CITIES.filter((c) => c !== 'All cities' && (!q || c.toLowerCase().includes(q)));
 
   const shelves = useMemo(() => buildShelves(cars), [cars]);
 
@@ -413,65 +426,69 @@ export default function Home() {
 
   const activeFilters = countActiveFilters(filters);
   const activeChips = activeFilterChips(filters, city);
-
-  const whenLabel =
-    pickup && dropoff ? `${fmtShort(pickup)} – ${fmtShort(dropoff)}` : pickup ? `${fmtShort(pickup)} – ?` : 'Add dates';
+  if (city !== 'All cities') {
+    activeChips.unshift({ key: 'city', label: city, clear: (d) => (setCity('All cities'), d) });
+  }
 
   return (
     <div className="page">
       <div className="container wide">
         <div className="hero">
-          <div className="searchbar-wrap" ref={wrapRef}>
-            <div className="searchbar">
+          <div className="searchbar-wrap simple" ref={wrapRef}>
+            <div className="simple-search">
+              <SearchIcon size={19} className="simple-search-icon" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setCityOpen(true);
+                }}
+                onFocus={() => setCityOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const hit = citySuggestions.find((c) => c.toLowerCase() === q);
+                    if (hit) {
+                      setCity(hit);
+                      setQuery('');
+                    }
+                    setCityOpen(false);
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder={city === 'All cities' ? 'Search cars or a town' : `Search cars in ${city}`}
+                aria-label="Search cars or a town"
+                enterKeyHint="search"
+              />
+              {query && (
+                <button type="button" className="simple-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                  <XIcon size={15} />
+                </button>
+              )}
               <button
                 type="button"
-                className="search-field"
+                className="simple-search-filter"
+                aria-label="Filters"
                 onClick={() => {
-                  setCityOpen((v) => !v);
-                  setCalOpen(false);
-                }}
-              >
-                <label style={{ cursor: 'pointer' }}>Where</label>
-                <div className="value">{city}</div>
-              </button>
-              <button
-                type="button"
-                className="search-field"
-                onClick={() => {
-                  setCalOpen((v) => !v);
-                  setCityOpen(false);
-                }}
-              >
-                <label style={{ cursor: 'pointer' }}>When</label>
-                <div className={`value${pickup ? '' : ' placeholder'}`}>{whenLabel}</div>
-              </button>
-              <button
-                className="search-icon-btn"
-                aria-label="Search and filter cars"
-                onClick={() => {
-                  setCalOpen(false);
                   setCityOpen(false);
                   setFilterOpen(true);
                 }}
               >
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-                  <circle cx="10.5" cy="10.5" r="6.5" />
-                  <line x1="15.5" y1="15.5" x2="21" y2="21" />
-                </svg>
-                <span className="search-btn-label">Search cars</span>
+                <SlidersIcon size={18} />
                 {activeFilters > 0 && <span className="filter-badge">{activeFilters}</span>}
               </button>
             </div>
 
-            {cityOpen && (
+            {cityOpen && citySuggestions.length > 0 && (
               <div className="dd-pop">
-                {CITIES.map((c) => (
+                {citySuggestions.map((c) => (
                   <button
                     type="button"
                     key={c}
                     className={`dd-item${c === city ? ' selected' : ''}`}
                     onClick={() => {
-                      setCity(c);
+                      setCity(c === city ? 'All cities' : c);
+                      setQuery('');
                       setCityOpen(false);
                     }}
                   >
@@ -484,22 +501,10 @@ export default function Home() {
                 ))}
               </div>
             )}
-
-            {calOpen && (
-              <div className="cal-pop center">
-                <DateRangeCalendar
-                  start={pickup}
-                  end={dropoff}
-                  minDate={addDays(new Date(), 1)}
-                  onChange={(s, e) => {
-                    setPickup(s);
-                    setDropoff(e);
-                    if (s && e) setCalOpen(false);
-                  }}
-                />
-              </div>
-            )}
           </div>
+
+          {/* Cars or chauffeurs, here now that the top bar is gone on phones */}
+          <ModeSwitch />
 
           {activeChips.length > 0 && (
             <div className="active-filters">
@@ -518,7 +523,10 @@ export default function Home() {
               <button
                 type="button"
                 className="active-filter-clear"
-                onClick={() => setFilters(EMPTY_FILTERS)}
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS);
+                  setCity('All cities');
+                }}
               >
                 Clear all
               </button>

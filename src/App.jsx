@@ -3,7 +3,7 @@ import { HashRouter, Routes, Route, Navigate, useLocation, Link } from 'react-ro
 import { useEffect } from 'react';
 import { AppProvider, useApp } from './store.jsx';
 import { ToastProvider } from './toast.jsx';
-import { Header, AppBanner, TabBar } from './components.jsx';
+import { AppBanner, TabBar } from './components.jsx';
 import Home from './pages/Home.jsx';
 import CarDetails from './pages/CarDetails.jsx';
 import Booking from './pages/Booking.jsx';
@@ -90,7 +90,6 @@ export default function App() {
       <ToastProvider>
         <HashRouter>
           <ScrollToTop />
-          <Header />
           <AppBanner />
           <Routes>
           <Route path="/" element={<Home />} />
