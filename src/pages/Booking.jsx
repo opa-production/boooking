@@ -9,7 +9,7 @@ import {
 } from '../data.js';
 import { useCar, unavailableDateSet, deliveryFeeLabel } from '../cars.js';
 import { getPendingDriverHire, clearPendingDriverHire } from '../driverHandoff.js';
-import { getCarAvailability } from '../api.js';
+import { getCarAvailability, NTSA_LICENCE_CHECK } from '../api.js';
 import { useApp } from '../store.jsx';
 import { CarPhoto, Toggle, BackButton, BookingSteps, StickyActionBar } from '../components.jsx';
 import { DateRangeCalendar, fmtShort } from '../Calendar.jsx';
@@ -698,7 +698,9 @@ function BookingForm({ car }) {
                 </>
               ) : null}
               {selfDrive
-                ? 'Before you pay, we check your ID and driving licence with NTSA. It takes a couple of minutes and you only do it once.'
+                ? NTSA_LICENCE_CHECK
+                  ? 'Before you pay, we check your ID and driving licence with NTSA. It takes a couple of minutes and you only do it once.'
+                  : 'Before you pay, we check your ID and ask for your driving licence details. You only do it once.'
                 : 'We confirm your ID before your first trip. You only do it once.'}
             </div>
           </div>

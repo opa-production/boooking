@@ -464,9 +464,11 @@ function ManualLicenceForm({ onSaved, onBack }) {
         <button className="btn-primary" disabled={saving} onClick={save}>
           {saving ? 'Saving…' : existing ? 'Use these details' : 'Save and continue'}
         </button>
-        <button className="btn-secondary" disabled={saving} onClick={onBack}>
-          Back
-        </button>
+        {onBack && (
+          <button className="btn-secondary" disabled={saving} onClick={onBack}>
+            Back
+          </button>
+        )}
       </div>
     </div>
   );
@@ -475,7 +477,8 @@ function ManualLicenceForm({ onSaved, onBack }) {
 function LicenceStep({ user, onVerified, onIdFirst }) {
   const [idNumber, setIdNumber] = useState(user?.idNumber || '');
   const [consent, setConsent] = useState(false);
-  const [state, setState] = useState('form'); // form | checking | found | <outcome>
+  // NTSA off (Peleza not paid for): straight to the typed-in licence.
+  const [state, setState] = useState(api.NTSA_LICENCE_CHECK ? 'form' : 'manual'); // form | manual | checking | found | <outcome>
   const [licence, setLicence] = useState(null);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -553,7 +556,12 @@ function LicenceStep({ user, onVerified, onIdFirst }) {
   }
 
   if (state === 'manual') {
-    return <ManualLicenceForm onSaved={onVerified} onBack={() => setState('form')} />;
+    return (
+      <ManualLicenceForm
+        onSaved={onVerified}
+        onBack={api.NTSA_LICENCE_CHECK ? () => setState('form') : null}
+      />
+    );
   }
 
   const outcome = LICENCE_OUTCOMES[state];
@@ -662,6 +670,8 @@ export default function VerifyDialog({ open, need, onClose, onDone }) {
           .catch(() => null);
         if (!on) return;
         if (api.isLicenceVerified(lic)) return finish();
+        // NTSA off: a typed-in licence on file is enough, don't ask every booking.
+        if (!api.NTSA_LICENCE_CHECK && lic && idDone) return finish();
         setStep(idDone ? 'licence' : 'id');
       } catch (e) {
         if (on) setLoadError(e.message || 'Couldn’t load your verification status.');

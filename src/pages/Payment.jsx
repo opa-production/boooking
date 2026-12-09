@@ -452,7 +452,9 @@ export default function Payment() {
             {selfDrive && (
               <p className="pay-licence-note">
                 <ShieldIcon size={14} /> You&apos;re driving yourself, so the first time you pay we
-                check your driving licence with NTSA. It takes a minute.
+                {api.NTSA_LICENCE_CHECK
+                  ? 'check your driving licence with NTSA. It takes a minute.'
+                  : 'ask for your driving licence details. It takes a minute.'}
               </p>
             )}
 

@@ -571,6 +571,13 @@ export function saveDrivingLicense(fields, exists) {
 }
 
 /**
+ * NTSA licence lookups (Peleza). Off until Peleza is paid for: renters type
+ * their licence in instead (saved unverified; the team checks it). Turn back
+ * on with VITE_NTSA_LICENCE_CHECK=true in Vercel and redeploy.
+ */
+export const NTSA_LICENCE_CHECK = import.meta.env.VITE_NTSA_LICENCE_CHECK === 'true';
+
+/**
  * NTSA licence check (Peleza), asked for just before paying for a self-drive
  * trip. Answers { result: found | expired | mismatch | not_found | unavailable,
  * licence?, verification_id? }. 428 = verify the ID first, 403 = use the ID
