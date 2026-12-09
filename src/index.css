@@ -188,6 +188,19 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Never pan sideways on phones. `clip` (not `hidden`) so the page doesn't
+   become its own scroll box: the sticky header and scroll shadow keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
+@supports not (overflow-x: clip) {
+  body {
+    overflow-x: hidden;
+  }
+}
+
 body {
   font-family: 'Nunito', -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
@@ -7416,4 +7429,35 @@ a.trip-card:hover {
     right: 12px;
     bottom: 12px;
   }
+}
+
+/* iOS Safari zooms the whole page in when a field under 16px is tapped, and
+   stays zoomed, so the page (and any dialog) slides sideways. 16px on touch
+   screens stops the zoom without blocking pinch-zoom. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .field .control input,
+  .field .control select,
+  .field .control textarea,
+  .search-field select,
+  .search-field input {
+    font-size: 16px;
+  }
+
+  .otp-input {
+    font-size: var(--fs-xl);
+  }
+}
+
+/* Dialogs: scroll inside the sheet, never drag the page behind it. */
+.dialog-scrim {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog-card {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
