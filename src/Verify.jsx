@@ -246,14 +246,30 @@ function IdStep({ kyc, setKyc, onApproved }) {
           )}
         </div>
         <div className="kyc-steps">
-          <b>Scan with your phone camera</b>
+          <b className="desk-only">Scan with your phone camera</b>
+          <b className="phone-only">Verify on this phone</b>
           <p>You&apos;ll photograph your ID and take a quick selfie video to confirm it&apos;s you.</p>
           <a href={session.url} target="_blank" rel="noopener noreferrer" className="btn-secondary verify-inline-btn">
-            <PhoneIcon size={15} /> On this phone? Verify now
+            <PhoneIcon size={15} />
+            <span className="desk-only">On this phone? Verify now</span>
+            <span className="phone-only">Start the scan</span>
           </a>
           <p className="kyc-waiting">
             <ShieldIcon size={13} /> Waiting for your check. This updates by itself.
           </p>
+        </div>
+        <div className="kyc-fallback">
+          <b>Scan not loading or stuck?</b>
+          <span>Upload photos of your ID and a selfie instead. Our team checks them.</span>
+          <button
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              setSession(null);
+              setPhotoMode(true);
+            }}
+          >
+            Upload ID photos instead
+          </button>
         </div>
       </div>
     );
@@ -278,12 +294,16 @@ function IdStep({ kyc, setKyc, onApproved }) {
       )}
       <div className="verify-actions column">
         <button className="btn-primary btn-block" disabled={starting} onClick={start}>
-          {starting ? 'Preparing your check…' : status === 'pending' ? 'Start again' : 'Verify my ID'}
+          {starting ? 'Preparing your check…' : status === 'pending' ? 'Start again' : 'Scan my ID and face'}
         </button>
         <button className="btn-secondary btn-block" onClick={() => setPhotoMode(true)}>
           Upload ID photos instead
         </button>
       </div>
+      <p className="verify-hint">
+        If the scan doesn&apos;t load or keeps failing, upload photos instead. You can switch at any
+        time.
+      </p>
     </div>
   );
 }
@@ -467,8 +487,7 @@ function LicenceStep({ user, onVerified, onIdFirst }) {
  * (continues to payment, or pays).
  */
 export default function VerifyDialog({ open, need, onClose, onDone }) {
-  const { user, refreshProfile } = useApp();
-  const [kyc, setKyc] = useState(null);
+  const { user, refreshProfile, kyc, setKyc, refreshKyc } = useApp();
   const [step, setStep] = useState(null); // null = loading, 'id', 'licence'
   const [loadError, setLoadError] = useState('');
   const doneRef = useRef(false);
@@ -490,12 +509,12 @@ export default function VerifyDialog({ open, need, onClose, onDone }) {
     let on = true;
     (async () => {
       try {
-        const k = await api.getKycStatus().catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+        const k = await refreshKyc();
         if (!on) return;
-        setKyc(k);
+        // Approved counts however it happened, including by the Ardena team.
         const idDone = k?.status === 'approved';
         if (need === 'id') {
-          if (idDone && user?.idNumber && user?.dob) return finish();
+          if (idDone) return finish();
           setStep('id');
           return;
         }
@@ -517,7 +536,7 @@ export default function VerifyDialog({ open, need, onClose, onDone }) {
   }, [open, need]);
 
   const idApproved = async () => {
-    await refreshProfile().catch(() => {});
+    await Promise.all([refreshProfile().catch(() => {}), refreshKyc()]);
     if (need === 'id') finish();
     else setStep('licence');
   };

@@ -1,5 +1,6 @@
 import React from 'react';
 import Dialog from './Dialog.jsx';
+import { useApp } from './store.jsx';
 import { bookingChecklist } from './readiness.js';
 import { CheckIcon, ChevronRightIcon } from './icons.jsx';
 
@@ -9,7 +10,8 @@ import { CheckIcon, ChevronRightIcon } from './icons.jsx';
  * next step: the profile page for typed details, the ID check for the rest.
  */
 export default function BookingGate({ open, user, onClose, onGoProfile, onVerifyId }) {
-  const items = bookingChecklist(user);
+  const { kyc } = useApp();
+  const items = bookingChecklist(user, kyc);
   const needsProfile = items.some((i) => !i.done && i.fix === 'profile');
   const needsId = items.some((i) => !i.done && i.fix === 'id');
 

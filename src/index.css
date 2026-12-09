@@ -7461,3 +7461,64 @@ a.trip-card:hover {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* "Scan stuck?" photo-upload way out, under the QR code */
+.kyc-verify {
+  flex-wrap: wrap;
+}
+
+.kyc-fallback {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--divider);
+}
+
+.kyc-fallback b {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.kyc-fallback span {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.kyc-fallback .btn-secondary {
+  margin-top: 4px;
+}
+
+.verify-hint {
+  margin-top: 12px;
+  font-size: var(--fs-xs);
+  color: var(--hint);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .desk-only {
+    display: none;
+  }
+
+  .phone-only {
+    display: inline;
+  }
+
+  /* Already on the phone: no QR to scan, the button is the way in. */
+  .kyc-verify .kyc-qr {
+    display: none;
+  }
+
+  .kyc-fallback {
+    align-items: center;
+    text-align: center;
+  }
+}

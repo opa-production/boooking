@@ -8,23 +8,33 @@
 //               app, these are never typed by hand; verifying is only offered
 //               here, inside a booking, never from the profile.
 
-export function bookingChecklist(user) {
+/** An approved ID check, automatic or done by the Ardena team. */
+export const idVerified = (kyc) => kyc?.status === 'approved';
+
+export function bookingChecklist(user, kyc) {
   if (!user) return [];
-  return [
+  const hasIdDetails = Boolean(user.idNumber && user.dob);
+  const items = [
     { key: 'name', label: 'Your full name', fix: 'profile', done: Boolean(user.fullName) },
     { key: 'phone', label: 'Mobile number', fix: 'profile', done: Boolean(user.phone) },
     { key: 'gender', label: 'Gender', fix: 'profile', done: Boolean(user.gender) },
     {
       key: 'id',
-      label: 'ID check (fills in your ID number and date of birth)',
+      label: 'ID check',
       fix: 'id',
-      done: Boolean(user.idNumber && user.dob),
+      done: idVerified(kyc) || hasIdDetails,
     },
   ];
+  // Verified by hand (Ardena team) without the ID details landing on the
+  // profile: the booking still needs them, so they're typed in once.
+  if (idVerified(kyc) && !hasIdDetails) {
+    items.push({ key: 'iddetails', label: 'ID number and date of birth', fix: 'profile', done: false });
+  }
+  return items;
 }
 
-export function missingForBooking(user) {
-  return bookingChecklist(user).filter((item) => !item.done);
+export function missingForBooking(user, kyc) {
+  return bookingChecklist(user, kyc).filter((item) => !item.done);
 }
 
 /** Whole years old on today's date, or null without a date of birth. */

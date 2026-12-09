@@ -4,7 +4,7 @@ import { useApp } from '../store.jsx';
 import { Avatar } from '../components.jsx';
 import * as api from '../api.js';
 import { useToast } from '../toast.jsx';
-import { bookingChecklist } from '../readiness.js';
+import { bookingChecklist, idVerified } from '../readiness.js';
 import { CheckIcon, ShieldIcon, IdCardIcon, ChevronRightIcon } from '../icons.jsx';
 
 // Lower-case, like the app sends them.
@@ -38,15 +38,11 @@ function fmtDate(iso) {
  * explains when they happen and offers no button.
  */
 function VerificationCard() {
-  const [kyc, setKyc] = useState(undefined);
+  const { kyc } = useApp();
   const [licence, setLicence] = useState(undefined);
 
   useEffect(() => {
     let on = true;
-    api
-      .getKycStatus()
-      .then((k) => on && setKyc(k))
-      .catch(() => on && setKyc(null));
     api
       .getDrivingLicense()
       .then((d) => on && setLicence(api.unwrapLicence(d)))
@@ -113,7 +109,7 @@ function VerificationCard() {
 }
 
 export function Profile() {
-  const { user, updateProfile } = useApp();
+  const { user, updateProfile, kyc } = useApp();
   const toast = useToast();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -125,6 +121,8 @@ export function Profile() {
     phone: user.phone || '',
     gender: (user.gender || '').toLowerCase(),
     bio: user.bio || '',
+    idNumber: user.idNumber || '',
+    dob: user.dob ? String(user.dob).slice(0, 10) : '',
   });
   const [form, setForm] = useState(fromUser);
   const [dirty, setDirty] = useState(false);
@@ -136,7 +134,7 @@ export function Profile() {
   useEffect(() => {
     if (!dirty) setForm(fromUser());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, user.fullName, user.phone, user.gender, user.bio]);
+  }, [dirty, user.fullName, user.phone, user.gender, user.bio, user.idNumber, user.dob]);
 
   const set = (key) => (e) => {
     setDirty(true);
@@ -145,16 +143,28 @@ export function Profile() {
     setErrors((x) => (x[key] ? { ...x, [key]: undefined } : x));
   };
 
+  // Normally the ID check fills these and they're locked. An ID verified by the
+  // Ardena team can leave them empty; then (and only then) they're typed once.
+  const canTypeIdNumber = idVerified(kyc) && !user.idNumber;
+  const canTypeDob = idVerified(kyc) && !user.dob;
+
   const changed =
+    (canTypeIdNumber && form.idNumber.trim() !== '') ||
+    (canTypeDob && form.dob !== '') ||
     form.fullName.trim() !== (user.fullName || '') ||
     form.phone.trim() !== (user.phone || '') ||
     form.gender !== (user.gender || '').toLowerCase() ||
     form.bio.trim() !== (user.bio || '');
 
   // What the booking still needs from this page (the ID check happens in the booking).
-  const profileGaps = bookingChecklist(user).filter((i) => !i.done && i.fix === 'profile');
+  const checklist = bookingChecklist(user, kyc);
+  const profileGaps = checklist.filter((i) => !i.done && i.fix === 'profile');
   const gapKeys = new Set(profileGaps.map((i) => i.key));
-  const idStillNeeded = bookingChecklist(user).some((i) => !i.done && i.fix === 'id');
+  if (gapKeys.has('iddetails')) {
+    if (!user.idNumber) gapKeys.add('idNumber');
+    if (!user.dob) gapKeys.add('dob');
+  }
+  const idStillNeeded = checklist.some((i) => !i.done && i.fix === 'id');
 
   const validate = () => {
     const e = {};
@@ -166,6 +176,16 @@ export function Profile() {
       if (returnTo) e.phone = 'Add a mobile number hosts can reach you on.';
     } else if (digits.length < 9 || digits.length > 15) e.phone = 'That doesn’t look like a phone number.';
     if (returnTo && !form.gender) e.gender = 'Choose one.';
+    if (canTypeIdNumber) {
+      const id = form.idNumber.trim();
+      if (id && !/^[A-Za-z0-9]{5,20}$/.test(id)) e.idNumber = 'Enter the number exactly as on your ID.';
+      else if (!id && returnTo) e.idNumber = 'Add the number on your ID.';
+    }
+    if (canTypeDob) {
+      if (form.dob && (form.dob >= new Date().toISOString().slice(0, 10) || form.dob < '1900-01-01'))
+        e.dob = 'Enter your date of birth as on your ID.';
+      else if (!form.dob && returnTo) e.dob = 'Add your date of birth.';
+    }
     return e;
   };
 
@@ -188,9 +208,11 @@ export function Profile() {
       if (form.phone.trim() !== (user.phone || '')) fields.mobile_number = form.phone.trim();
       if (form.gender !== (user.gender || '').toLowerCase()) fields.gender = form.gender;
       if (form.bio.trim() !== (user.bio || '')) fields.bio = form.bio.trim();
+      if (canTypeIdNumber && form.idNumber.trim()) fields.id_number = form.idNumber.trim();
+      if (canTypeDob && form.dob) fields.date_of_birth = form.dob;
       const updated = await updateProfile(fields);
       setDirty(false);
-      const stillMissing = bookingChecklist(updated).some((i) => !i.done && i.fix === 'profile');
+      const stillMissing = bookingChecklist(updated, kyc).some((i) => !i.done && i.fix === 'profile');
       if (returnTo && !stillMissing) {
         toast.success('Saved. Back to your booking');
         backToBooking();
@@ -204,7 +226,9 @@ export function Profile() {
     }
   };
 
-  const fieldClass = (key) => `control${errors[key] ? ' err' : returnTo && gapKeys.has(key) ? ' needed' : ''}`;
+  // `key` is the checklist item, `errKey` the form field when they differ (name).
+  const fieldClass = (key, errKey = key) =>
+    `control${errors[errKey] ? ' err' : returnTo && gapKeys.has(key) ? ' needed' : ''}`;
 
   return (
     <div className="page">
@@ -219,7 +243,7 @@ export function Profile() {
               </b>
               <span>
                 {profileGaps.length
-                  ? `Still needed: ${profileGaps.map((g) => g.label.toLowerCase()).join(', ')}.`
+                  ? `Still needed: ${profileGaps.map((g) => (g.label.startsWith('ID') ? g.label : g.label.toLowerCase())).join(', ')}.`
                   : idStillNeeded
                     ? 'Next, a quick ID check inside your booking.'
                     : 'Head back to finish your booking.'}{' '}
@@ -246,7 +270,7 @@ export function Profile() {
             <div className="two-col">
               <div className="field">
                 <label htmlFor="pf-name">Full name</label>
-                <div className={fieldClass('name')}>
+                <div className={fieldClass('name', 'fullName')}>
                   <input
                     id="pf-name"
                     value={form.fullName}
@@ -286,16 +310,49 @@ export function Profile() {
                 {errors.gender && <span className="field-error">{errors.gender}</span>}
               </div>
               <ReadonlyRow label="Email" value={user.email} empty="Not added" />
-              <ReadonlyRow
-                label="Date of birth"
-                value={user.dob ? fmtDate(user.dob) : ''}
-                empty="Added by your ID check"
-              />
-              <ReadonlyRow label="ID number" value={user.idNumber} empty="Added by your ID check" />
+              {canTypeDob ? (
+                <div className="field">
+                  <label htmlFor="pf-dob">Date of birth</label>
+                  <div className={fieldClass('dob')}>
+                    <input
+                      id="pf-dob"
+                      type="date"
+                      value={form.dob}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={set('dob')}
+                    />
+                  </div>
+                  {errors.dob && <span className="field-error">{errors.dob}</span>}
+                </div>
+              ) : (
+                <ReadonlyRow
+                  label="Date of birth"
+                  value={user.dob ? fmtDate(user.dob) : ''}
+                  empty="Added by your ID check"
+                />
+              )}
+              {canTypeIdNumber ? (
+                <div className="field">
+                  <label htmlFor="pf-id">ID number</label>
+                  <div className={fieldClass('idNumber')}>
+                    <input
+                      id="pf-id"
+                      value={form.idNumber}
+                      onChange={set('idNumber')}
+                      placeholder="As printed on your ID"
+                      autoComplete="off"
+                    />
+                  </div>
+                  {errors.idNumber && <span className="field-error">{errors.idNumber}</span>}
+                </div>
+              ) : (
+                <ReadonlyRow label="ID number" value={user.idNumber} empty="Added by your ID check" />
+              )}
             </div>
             <p className="profile-note">
-              ID number and date of birth come from your ID check and can&apos;t be edited. Contact
-              support if one needs correcting.
+              {canTypeIdNumber || canTypeDob
+                ? 'Your ID is verified. Add these exactly as on your ID: you can’t change them later without contacting support.'
+                : 'ID number and date of birth come from your ID check and can’t be edited. Contact support if one needs correcting.'}
             </p>
           </div>
 

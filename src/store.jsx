@@ -84,6 +84,28 @@ export function AppProvider({ children }) {
     };
   }, []);
 
+  // ID check status (GET /client/kyc/status), shared by the booking checklist,
+  // the verification dialog and the profile. undefined = not loaded yet.
+  const [kyc, setKyc] = useState(undefined);
+  const refreshKyc = async () => {
+    try {
+      const k = await api.getKycStatus();
+      setKyc(k || null);
+      return k || null;
+    } catch {
+      setKyc(null);
+      return null;
+    }
+  };
+  useEffect(() => {
+    if (!client) {
+      setKyc(undefined);
+      return;
+    }
+    refreshKyc();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client?.id]);
+
   // Paint wishlist hearts from the server whenever a user is signed in.
   useEffect(() => {
     if (!client) {
@@ -176,6 +198,9 @@ export function AppProvider({ children }) {
     signInWithGoogle,
     signInWithPhone,
     refreshProfile,
+    kyc,
+    setKyc,
+    refreshKyc,
     signUp,
     signOut,
     updateProfile,

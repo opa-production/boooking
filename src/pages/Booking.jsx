@@ -9,7 +9,7 @@ import {
 } from '../data.js';
 import { useCar, unavailableDateSet, deliveryFeeLabel } from '../cars.js';
 import { getPendingDriverHire, clearPendingDriverHire } from '../driverHandoff.js';
-import { getCarAvailability, getKycStatus } from '../api.js';
+import { getCarAvailability } from '../api.js';
 import { useApp } from '../store.jsx';
 import { CarPhoto, Toggle, BackButton, BookingSteps, StickyActionBar } from '../components.jsx';
 import { DateRangeCalendar, fmtShort } from '../Calendar.jsx';
@@ -106,7 +106,7 @@ export default function Booking() {
 function BookingForm({ car }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useApp();
+  const { user, kyc } = useApp();
   // The form as it was before the renter stepped away to finish their profile.
   const [draft] = useState(() => takeBookingDraft(car.id) || {});
   const [gateOpen, setGateOpen] = useState(false);
@@ -116,19 +116,7 @@ function BookingForm({ car }) {
   // profile page, or an ID check just passed); runs once `user` has updated.
   const [resume, setResume] = useState(Boolean(location.state?.resume));
   // ID photos with an Ardena admin (Dojah couldn't decide): booking waits for them.
-  const [idCheckWaiting, setIdCheckWaiting] = useState(false);
-  useEffect(() => {
-    if (!user?.id) return undefined;
-    let on = true;
-    getKycStatus()
-      .then((k) => on && setIdCheckWaiting(Boolean(k && k.awaiting_review)))
-      .catch(() => {});
-    return () => {
-      on = false;
-    };
-    // user is rebuilt every render; its id is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  const idCheckWaiting = Boolean(kyc && kyc.status !== 'approved' && kyc.awaiting_review);
   const minDays = car.minRentalDays;
 
   // A saved draft's dates only count while they're still in the future.
@@ -292,7 +280,7 @@ function BookingForm({ car }) {
   // renter learns what's missing here, with a way to fix it, not as an error later.
   const tryContinue = () => {
     if (!canContinue) return;
-    if (missingForBooking(user).length) {
+    if (missingForBooking(user, kyc).length) {
       setGateOpen(true);
       return;
     }
@@ -305,13 +293,14 @@ function BookingForm({ car }) {
   };
 
   useEffect(() => {
-    if (!resume || !user) return;
+    // Wait for the ID check status too, or a verified renter is sent round again.
+    if (!resume || !user || kyc === undefined) return;
     setResume(false);
     // Clear the flag from history so Back/refresh doesn't fire it again.
     if (location.state?.resume) navigate('.', { replace: true, state: {} });
     tryContinue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resume, user]);
+  }, [resume, user, kyc]);
 
   const continueToPayment = () => {
     navigate('/pay', {
