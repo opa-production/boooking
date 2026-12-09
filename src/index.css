@@ -8653,3 +8653,28 @@ body:has(.tabbar) .toast-stack {
   color: var(--hint);
   font-size: var(--fs-sm);
 }
+
+/* ---------- tab bar on every page ---------- */
+/* Phones: a screen with its own bottom bar (Reserve, Pay) shows that instead. */
+@media (max-width: 760px) {
+  body:has(.sticky-action-bar) .tabbar {
+    display: none;
+  }
+
+  body:has(.sticky-action-bar) .page {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  /* Messages: the chat stops above the tab bar, so the send box stays clear */
+  .page:has(.msg-layout) {
+    padding-bottom: 0 !important;
+  }
+
+  .msg-thread {
+    height: calc(100dvh - 88px - env(safe-area-inset-bottom));
+  }
+
+  .msg-input {
+    padding-bottom: 12px;
+  }
+}

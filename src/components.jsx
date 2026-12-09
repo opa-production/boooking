@@ -323,16 +323,14 @@ export function ModeSwitch() {
 }
 
 
-// Routes that show the floating tab bar (every screen size; there is no top bar). Screens with
-// their own bottom bar (car page, checkout, chat) or a single task (sign-in)
-// leave it out so nothing stacks at the bottom.
-const TABBAR_ROUTES = [/^\/$/, /^\/chauffeurs$/, /^\/drive$/, /^\/wishlist$/, /^\/trips$/, /^\/profile$/, /^\/notifications$/, /^\/payments$/];
+// The floating tab bar shows on every page, so there's always a way home.
+// The one exception is a phone screen with its own bottom bar (car page,
+// checkout): CSS hides the tab bar while that bar is showing.
 
 /** Floating dark glass pill of icons (phones and tablets), the same tabs as the app. */
 export function TabBar() {
   const { user } = useApp();
   const { pathname } = useLocation();
-  if (!TABBAR_ROUTES.some((re) => re.test(pathname))) return null;
 
   const explore = pathname === '/' || pathname.startsWith('/chauffeurs');
   const tabs = [
