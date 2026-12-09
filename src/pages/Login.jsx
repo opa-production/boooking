@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../store.jsx';
+import CountryPicker from '../CountryPicker.jsx';
+import { DEFAULT_COUNTRY, maxDigitsFor, toNationalDigits, validatePhone } from '../countries.js';
 import {
   GOOGLE_WEB_CLIENT_ID,
   forgotPassword,
@@ -127,39 +129,12 @@ export function PasswordInput({ value, onChange, placeholder = '•••••�
 
 // ---------- phone: sign in and sign up in one flow (same as the app) ----------
 
-// Countries Ardena renters most often come from. Kenya first; `len` is the
-// national number length without the leading 0, used to light up "Send code".
-const COUNTRIES = [
-  { iso: 'KE', name: 'Kenya', dial: '254', len: [9] },
-  { iso: 'UG', name: 'Uganda', dial: '256', len: [9] },
-  { iso: 'TZ', name: 'Tanzania', dial: '255', len: [9] },
-  { iso: 'RW', name: 'Rwanda', dial: '250', len: [9] },
-  { iso: 'ET', name: 'Ethiopia', dial: '251', len: [9] },
-  { iso: 'NG', name: 'Nigeria', dial: '234', len: [10] },
-  { iso: 'ZA', name: 'South Africa', dial: '27', len: [9] },
-  { iso: 'AE', name: 'United Arab Emirates', dial: '971', len: [9] },
-  { iso: 'GB', name: 'United Kingdom', dial: '44', len: [10] },
-  { iso: 'US', name: 'United States', dial: '1', len: [10] },
-  { iso: 'IN', name: 'India', dial: '91', len: [10] },
-];
-
-/** National digits only: drops spaces, a typed +dial code and the trunk 0. */
-function nationalDigits(input, country) {
-  let d = String(input || '').replace(/\D/g, '');
-  if (String(input || '').trim().startsWith('+') && d.startsWith(country.dial)) {
-    d = d.slice(country.dial.length);
-  } else if (d.length > Math.max(...country.len) && d.startsWith(country.dial)) {
-    d = d.slice(country.dial.length);
-  }
-  return d.replace(/^0+/, '');
-}
-
 const RESEND_SECONDS = 60;
 
 function PhoneAuth({ onDone }) {
   const { signInWithPhone, updateProfile } = useApp();
   const [step, setStep] = useState('number'); // number | code | name
-  const [country, setCountry] = useState(COUNTRIES[0]);
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
   const [hint, setHint] = useState('');
   const [code, setCode] = useState('');
@@ -171,9 +146,10 @@ function PhoneAuth({ onDone }) {
   const codeRef = useRef(null);
   const nameRef = useRef(null);
 
-  const digits = nationalDigits(number, country);
+  const digits = toNationalDigits(number, country);
   const e164 = `+${country.dial}${digits}`;
-  const numberOk = country.len.includes(digits.length);
+  const lengthError = validatePhone(country, number);
+  const numberOk = !lengthError;
 
   useEffect(() => {
     if (wait <= 0) return undefined;
@@ -191,9 +167,7 @@ function PhoneAuth({ onDone }) {
     if (busy) return;
     if (!numberOk) {
       setError(
-        digits
-          ? `A ${country.name} mobile number has ${country.len[0]} digits after +${country.dial}.`
-          : 'Enter your mobile number.'
+        digits ? lengthError.replace(`after ${country.dial}`, `after +${country.dial}`) : 'Enter your mobile number.'
       );
       return;
     }
@@ -355,31 +329,21 @@ function PhoneAuth({ onDone }) {
         <label htmlFor="ph-number">Mobile number</label>
         {/* One field: the country code sits inside it, so the whole number shows */}
         <div className={`control phone-one${error ? ' err' : ''}`}>
-          <select
-            className="phone-cc"
-            aria-label="Country code"
-            value={country.iso}
-            onChange={(e) => {
-              setCountry(COUNTRIES.find((c) => c.iso === e.target.value) || COUNTRIES[0]);
+          <CountryPicker
+            value={country}
+            onChange={(c) => {
+              setCountry(c);
               setError('');
             }}
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.iso} value={c.iso}>
-                +{c.dial} {c.name}
-              </option>
-            ))}
-          </select>
-          <span className="phone-cc-label" aria-hidden="true">
-            +{country.dial}
-          </span>
+          />
           <span className="phone-sep" aria-hidden="true" />
           <input
             id="ph-number"
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
-            placeholder={country.iso === 'KE' ? '712 345 678' : 'Mobile number'}
+            placeholder={country.iso2 === 'KE' ? '712 345 678' : 'Mobile number'}
+            maxLength={maxDigitsFor(country) + 6}
             value={number}
             onChange={(e) => {
               setNumber(e.target.value);

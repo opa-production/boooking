@@ -8505,3 +8505,151 @@ body:has(.tabbar) .toast-stack {
 .promo-card {
   border-radius: var(--r-lg);
 }
+
+/* ---------- country picker inside the phone field ---------- */
+.flag {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(22, 24, 29, 0.08);
+}
+
+.flag-emoji {
+  box-shadow: none;
+  line-height: 1;
+}
+
+.cp-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-left: -6px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  color: var(--text);
+}
+
+.cp-btn:hover,
+.cp-btn[aria-expanded='true'] {
+  background: var(--hover-tint);
+}
+
+.cp-dial {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.cp-caret {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 1px;
+  border-right: 1.6px solid var(--hint);
+  border-bottom: 1.6px solid var(--hint);
+  transform: rotate(45deg);
+}
+
+.cp-pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(380px, 60vh);
+  padding: 8px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.16);
+  animation: cp-in 0.16s ease;
+}
+
+@keyframes cp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.cp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--well-tint);
+  color: var(--hint);
+  flex-shrink: 0;
+}
+
+.cp-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.cp-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.cp-row.active {
+  background: var(--hover-tint);
+}
+
+.cp-row[aria-selected='true'] {
+  font-weight: 700;
+}
+
+.cp-row svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.cp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-code {
+  color: var(--hint);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--divider);
+}
+
+.cp-empty {
+  padding: 14px 10px;
+  color: var(--hint);
+  font-size: var(--fs-sm);
+}
