@@ -338,10 +338,139 @@ const LICENCE_OUTCOMES = {
   },
   unavailable: {
     title: 'NTSA isn’t answering right now',
-    body: () => 'We couldn’t reach the licence records. Nothing was charged. Please try again in a few minutes.',
+    body: () =>
+      'We couldn’t reach the licence records. Nothing was charged. Enter your licence details instead and our team will check them.',
     retry: true,
+    manual: true,
   },
 };
+// limit: NTSA itself may be fine, but don't leave the renter stuck for an hour.
+LICENCE_OUTCOMES.limit.manual = true;
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Typed-in licence, for when NTSA can't be reached (Peleza down or unpaid).
+ * Saved with source "manual" (not verified); payment only needs a licence on
+ * file, and the team can verify it from the admin site.
+ */
+function ManualLicenceForm({ onSaved, onBack }) {
+  const [existing, setExisting] = useState(undefined);
+  const [form, setForm] = useState({ license_number: '', category: '', issue_date: '', expiry_date: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let on = true;
+    api
+      .getDrivingLicense()
+      .then(api.unwrapLicence)
+      .catch(() => null)
+      .then((lic) => {
+        if (!on) return;
+        setExisting(lic);
+        if (lic) {
+          setForm({
+            license_number: lic.license_number || '',
+            category: lic.category || '',
+            issue_date: (lic.issue_date || '').slice(0, 10),
+            expiry_date: (lic.expiry_date || '').slice(0, 10),
+          });
+        }
+      });
+    return () => {
+      on = false;
+    };
+  }, []);
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const number = form.license_number.trim();
+  const problem = !/\d/.test(number) || number.length < 3
+    ? 'Enter your licence number.'
+    : !form.category.trim()
+      ? 'Enter your licence class, e.g. B.'
+      : !form.issue_date || !form.expiry_date
+        ? 'Enter the issue and expiry dates.'
+        : form.expiry_date <= form.issue_date
+          ? 'The expiry date must be after the issue date.'
+          : form.expiry_date < today()
+            ? 'This licence has expired. Renew it on eCitizen, then book again.'
+            : '';
+
+  const save = async () => {
+    if (saving) return;
+    if (problem) return setError(problem);
+    setSaving(true);
+    setError('');
+    try {
+      await api.saveDrivingLicense(
+        {
+          license_number: number.toUpperCase().replace(/\s/g, ''),
+          category: form.category.trim().toUpperCase(),
+          issue_date: form.issue_date,
+          expiry_date: form.expiry_date,
+        },
+        Boolean(existing),
+      );
+      onSaved();
+    } catch (e) {
+      setSaving(false);
+      setError(e.message || 'Couldn’t save your licence. Please try again.');
+    }
+  };
+
+  if (existing === undefined) {
+    return (
+      <div className="verify-state">
+        <span className="verify-spinner" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="verify-lead">
+        Type the details from your driving licence. Our team checks them before your trip.
+      </p>
+      <div className="field">
+        <label htmlFor="dl-number">Licence number</label>
+        <div className="control">
+          <input id="dl-number" maxLength={50} placeholder="e.g. 12345678 or B123456" value={form.license_number} onChange={set('license_number')} />
+        </div>
+        <span className="field-hint">On a smart DL this is usually your national ID number.</span>
+      </div>
+      <div className="field">
+        <label htmlFor="dl-class">Class</label>
+        <div className="control">
+          <input id="dl-class" maxLength={20} placeholder="e.g. B" value={form.category} onChange={set('category')} />
+        </div>
+      </div>
+      <div className="two-col">
+        <div className="field">
+          <label htmlFor="dl-issued">Issue date</label>
+          <div className="control">
+            <input id="dl-issued" type="date" max={today()} value={form.issue_date} onChange={set('issue_date')} />
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="dl-expires">Expiry date</label>
+          <div className="control">
+            <input id="dl-expires" type="date" min={today()} value={form.expiry_date} onChange={set('expiry_date')} />
+          </div>
+        </div>
+      </div>
+      {error && <p className="verify-error">{error}</p>}
+      <div className="verify-actions">
+        <button className="btn-primary" disabled={saving} onClick={save}>
+          {saving ? 'Saving…' : existing ? 'Use these details' : 'Save and continue'}
+        </button>
+        <button className="btn-secondary" disabled={saving} onClick={onBack}>
+          Back
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function LicenceStep({ user, onVerified, onIdFirst }) {
   const [idNumber, setIdNumber] = useState(user?.idNumber || '');
@@ -423,6 +552,10 @@ function LicenceStep({ user, onVerified, onIdFirst }) {
     );
   }
 
+  if (state === 'manual') {
+    return <ManualLicenceForm onSaved={onVerified} onBack={() => setState('form')} />;
+  }
+
   const outcome = LICENCE_OUTCOMES[state];
   if (outcome) {
     return (
@@ -432,6 +565,11 @@ function LicenceStep({ user, onVerified, onIdFirst }) {
         </span>
         <b>{outcome.title}</b>
         <p>{outcome.body(licence, message)}</p>
+        {outcome.manual && (
+          <button className="btn-primary" onClick={() => setState('manual')}>
+            Enter my licence details
+          </button>
+        )}
         {outcome.retry && (
           <button className="btn-secondary" onClick={() => setState('form')}>
             Try again

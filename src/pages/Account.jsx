@@ -75,8 +75,10 @@ function VerificationCard() {
       label: 'Driving licence',
       ok: licenceVerified,
       status: licenceVerified
-        ? `Verified with NTSA${licence?.expiry_date ? ` · expires ${fmtDate(licence.expiry_date)}` : ''}`
-        : 'Checked when you book a self-drive trip',
+        ? `Verified${licence?.source === 'ntsa' ? ' with NTSA' : ''}${licence?.expiry_date ? ` · expires ${fmtDate(licence.expiry_date)}` : ''}`
+        : licence
+          ? 'Added · our team will check it'
+          : 'Checked when you book a self-drive trip',
     },
   ];
 
